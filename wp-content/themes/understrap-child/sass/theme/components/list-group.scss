@@ -1,0 +1,142 @@
+// lists
+.list-card {
+	list-style-type: none;
+	padding-left: 0;
+	.list-item {
+		display: inline-flex;
+		margin-bottom: 16px;
+		padding: 16px;
+		border: 1px solid $line-color;
+		border-radius: .25rem;
+		img {
+			margin-right: 16px;
+			min-width: 100px;
+		}
+		&:before {
+			content: none;
+		}
+		&:last-child {
+			margin-bottom: 0;
+		}
+	}
+}
+.list-links {
+	.link-item {
+		display: none;
+		margin-bottom: .5rem;
+		.title {
+			color: $base-color;
+			font-size: 0.875rem;
+			font-weight: 700;
+			line-height: 16px;
+		}
+		&:last-child {
+			margin-bottom: 0;
+		}
+	}
+}
+.list-specs {
+	.list-item > div {
+		border-bottom: 1px solid $line-color;
+	}
+	.list-item:last-child > div {
+		border-bottom: 1px solid transparent;
+	}
+}
+ul.list-image {
+	list-style-type: none;
+	margin-bottom: 0;
+	padding: 0;
+	li.list-item {
+		// display: flex;
+		// align-items: center;
+		padding: 15px;
+		picture {
+			margin-right: 15px;
+		}
+		&:before {
+			content: '';
+		}
+	}
+}
+ul.list-none {
+	list-style-type: none;
+	padding: 0;
+	li.list-item {
+		padding: 10px 0;
+		border-top: 2px solid $blue;
+		a, a:hover {
+			color: $blue;
+			text-decoration: none;
+			border-bottom: 1px solid $blue;
+		}
+		&:last-child {
+			border-bottom: 2px solid $blue;
+		}
+		// a {
+		// 	text-decoration: none;
+		// 	&:hover {
+		// 		color: $dark-blue;
+		// 		border-bottom: 1px solid $dark-blue;
+		// 	}
+		// }
+	}
+}
+ul.list-styled, ul.list-square {
+	list-style-type: none;
+	padding: 0;
+	li.list-item {
+		padding-left: 20px;
+		color: $blue;
+		&:before {
+			content: '';
+			position: absolute;
+			left: 0;
+			top: 10px;
+			width: 10px;
+			height: 10px;
+			background-color: $blue;
+		}
+	}
+}
+ul.list-social {
+	display: flex;
+	flex-direction: row;
+	list-style: none;
+	margin-bottom: 0;
+	padding-left: 0!important;
+	li.list-item {
+		padding: 0 5px;
+		&:before {
+			content: none!important;
+		}
+		&:first-child {
+			padding-left: 0;
+		}
+		&:last-child {
+			padding-right: 0;
+		}
+	}
+}
+@media (min-width: 576px) {
+	.list-links {
+		.link-item {
+			margin-bottom: 0;
+			// &:nth-child(2n+0), &:nth-child(4n+0) {
+			// 	margin-top: 0;
+			// }
+		}
+	}
+	.list-specs {
+		.list-item:nth-last-child(-n+2) > div {
+			border-bottom: 1px solid transparent;
+		}
+	}
+}
+@media (min-width: 992px) {
+	.list-specs {
+		.list-item:nth-last-child(-n+3) > div {
+			border-bottom: 1px solid transparent;
+		}
+	}
+}

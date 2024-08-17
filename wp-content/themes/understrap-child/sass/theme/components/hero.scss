@@ -1,0 +1,44 @@
+// hero
+.parallax {
+	background-attachment: scroll;
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: cover;
+}
+#hero {
+	display: flex;
+	align-items: center;
+	position: relative;
+	width: 100%;
+	.header-bar {
+		position: absolute;
+		bottom: 100px;
+		left: 0;
+		width: 100%;
+		background: rgba(0, 68, 106, 0.9);
+	}
+	&:before {
+		content: '';
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		background-color: rgba(22,22,23,.25);
+	}
+}
+// turn on parallax scrolling for desktops.
+@media (min-width: 992px) {
+	.parallax {
+		background-attachment: fixed;
+		background-size: 100% auto;
+		background-position-y: unset;
+	}
+}
+@media (min-width: 1200px) {
+	.parallax {
+		background-attachment: fixed;
+		background-size: 100% auto;
+		background-position-y: unset;
+	}
+}

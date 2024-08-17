@@ -1,0 +1,400 @@
+// typography
+html, body {
+	font-size: 16px;
+	color: $base-color;
+	font-family: $font-family-base;
+	font-weight: 400;
+	letter-spacing: 0;
+}
+.parallax #hero {
+	h1, .h1 {
+		position: relative;
+		display: inline-block;
+		margin-bottom: 0;
+		color: #fff;
+		font-family: $font-family-base;
+		font-size: 2.5rem;
+		// font-size: 3.5rem;
+		font-weight: 700;
+		text-transform: capitalize;
+		line-height: 1;
+		text-shadow: 1px 1px 3px $base-color;
+	}
+	p {
+		padding-top: 15px;
+		color: #fff;
+	}
+}
+#hero {
+	h1, .h1 {
+		position: relative;
+		display: inline-block;
+		margin-bottom: 0;
+		color: $primary-color;
+		font-family: $font-family-base;
+		// font-size: 3.5rem;
+		font-size: 2.5rem;
+		font-weight: 800;
+		text-transform: uppercase;
+		line-height: 1.25
+	}
+}
+main, #wrapper-pre-footer {
+	h1, .h1 {
+		position: relative;
+		display: inline-block;
+		margin-bottom: .5rem;
+		color: $base-color;
+		font-family: $font-family-base;
+		// font-size: 2.5rem;
+		font-size: 2rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		line-height: 1.25
+	}
+	h2, .h2 {
+		margin-bottom: 1rem;
+		color: $base-color;
+		font-size: 1.5rem;
+		font-family: $font-family-base;
+		font-weight: 700;
+		text-transform: capitalize;
+		line-height: 1.25;
+	}
+	h3, .h3 {
+		color: $base-color;
+		font-family: $font-family-base;
+		font-size: 1.2rem;
+		font-weight: 700;
+		text-transform: unset;
+		line-height: 1.25;
+		a, a:hover, a:active {
+			color: $primary-color;
+			font-weight: 800;
+			border-bottom: 0;
+		}
+	}
+	h4, .h4 {
+		color: $base-color;
+		font-family: $font-family-base;
+		font-size: 1.2rem;
+		font-weight: 600;
+		text-transform: uppercase;
+		&:after {
+			content: none;
+		}
+	}
+	h5, .h5 {
+		color: $base-color;
+		font-family: $font-family-base;
+		font-size: 1.2rem;
+		font-weight: 700;
+		text-transform: unset;
+		&:after {
+			content: none;
+		}
+	}
+	.display-1 {
+		position: relative;
+		display: inline-block;
+		color: $base-color;
+		font-family: $font-family-base;
+		font-size: 2.25rem;
+		font-weight: 900;
+		text-transform: uppercase;
+		&:after {
+			content: none;
+		}
+	}
+	.display-2 {
+		display: inline-block;
+		color: $primary-color;
+		font-family: $font-family-base;
+		font-size: 1.5rem;
+		font-weight: 800;
+		text-transform: uppercase;
+		&:after {
+			content: none;
+		}
+	}
+	.display-3 {
+		color: $base-color;
+		font-size: 1.125rem;
+		font-weight: 700;
+		text-transform: capitalize;
+		&:after {
+			content: none;
+		}
+	}
+	.display-4, .display-5 {
+		color: $primary-color;
+		font-size: 2.5rem;
+		font-weight: 800;
+		text-transform: uppercase;
+		line-height: 1.2;
+	}
+	p {
+		margin: 0;
+		padding-bottom: 1rem;
+		color: $base-color;
+		a, a:hover, a:active {
+			color: $primary-color;
+			text-decoration: none;
+			border-bottom: 1px solid $primary-color;
+		}
+		&:last-child {
+			padding-bottom: 0;
+		}
+	}
+	a {
+		color: $primary-color;
+		font-weight: 400;
+		text-decoration: none;
+		&:hover, &:active {
+			color: $primary-color;
+			text-decoration: none;
+			border-bottom: 1px solid $primary-color;
+		}
+	}
+	ul {
+		list-style-type: none;
+		padding-left: 15px;
+		li {
+			&.heading {
+				margin-left: -15px;
+				&:before {
+					content: none;
+				}
+			}
+			&:before {
+				content: '-';
+				position: absolute;
+				margin-left: -15px;
+			}
+		}
+		&.list-unstyled {
+			li {
+				&:before {
+					content: none;
+				}
+			}
+		}
+		&.list-checked {
+			li {
+				position: relative;
+				padding-left: 10px;
+				&:before {
+					content: '\f336';
+					font: var(--fa-font-light);
+					display: inline;
+					position: absolute;
+					top: 3px;
+					left: 0px;
+					width: 15px;
+					height: 15px;
+					color: $primary-color;
+				}
+			}
+		}
+	}
+	blockquote {
+		margin-bottom: 0;
+		footer {
+			cite {
+				color: #fff;
+			}
+			&:before {
+				color: #fff;
+			}
+		}
+	}
+}
+.text-base-color {
+	color: $base-color!important;
+}
+.text-base-color-light {
+	color: $base-color-light!important;
+}
+.text-primary-color {
+	color: $primary-color!important;
+}
+.text-secondary-color {
+	color: $primary-color!important;
+}
+.text-highlight {
+	padding: 5px 15px;
+	color: #fff;
+	background-color: $primary-color;
+}
+.text-unalignment {
+	text-align: unset;
+}
+.text-small {
+	font-size: $smallfont;
+}
+.text-decoration-none {
+	border-bottom: 0!important;
+}
+// breadcrumbs
+#breadcrumbs {
+	padding-bottom: 0;
+	a {
+		border-bottom: 0;
+	}
+}
+.wrapper {
+	&-cta {
+		h1, h2, h3, h4, h5 {
+			margin-bottom: 0;
+		}
+		h2 {
+			color: #fff;
+		}
+	}
+}
+footer {
+	a, a:hover, a:active {
+		color: #fff;
+	}
+	.wrapper {
+		&-content {
+			color: #fff;
+			font-size: $smallfont;
+			h2, .h2 {
+				margin-bottom: 1rem;
+				color: #fff;
+				font-size: 1.35rem;
+				font-family: $font-family-base;
+				font-weight: 600;
+				text-transform: uppercase;
+				line-height: 1.25;
+			}
+			h3, .h3 {
+				color: $primary-color;
+				font-family: $font-family-base;
+				font-size: 1.35rem;
+				font-weight: 500;
+				text-transform: uppercase;
+				line-height: 1.25;
+				a, a:hover, a:active {
+					color: $primary-color;
+					font-weight: 800;
+					border-bottom: 0;
+				}
+			}
+			h4, .h4 {
+				color: $base-color;
+				font-family: $font-family-base;
+				font-size: 1.2rem;
+				font-weight: 600;
+				text-transform: uppercase;
+				&:after {
+					content: none;
+				}
+			}
+			h5, .h5 {
+				color: $base-color;
+				font-family: $font-family-base;
+				font-size: 1.2rem;
+				font-weight: 700;
+				text-transform: unset;
+				&:after {
+					content: none;
+				}
+			}
+			.display-1 {
+				position: relative;
+				display: inline-block;
+				color: $base-color;
+				font-family: $font-family-base;
+				font-size: 2.25rem;
+				font-weight: 900;
+				text-transform: uppercase;
+				&:after {
+					content: none;
+				}
+			}
+			.display-2 {
+				display: inline-block;
+				color: $primary-color;
+				font-family: $font-family-base;
+				font-size: 1.5rem;
+				font-weight: 800;
+				text-transform: uppercase;
+				&:after {
+					content: none;
+				}
+			}
+			.display-3 {
+				color: $base-color;
+				font-size: 1.125rem;
+				font-weight: 700;
+				text-transform: capitalize;
+				&:after {
+					content: none;
+				}
+			}
+			.display-4, .display-5 {
+				color: $primary-color;
+				font-size: 2.5rem;
+				font-weight: 800;
+				text-transform: uppercase;
+				line-height: 1.2;
+			}
+			p {
+				font-size: $smallfont;
+				a, a:hover, a:active {
+					color: $base-color;
+					text-decoration: none;
+					border-bottom: 1px solid $base-color;
+					&.text-decoration-none {
+						border-bottom: 0!important;
+					}
+				}
+			}
+			ul {
+				&.list-unstyled {
+					li {
+						a {
+							color: $base-color;
+							&:hover {
+								text-decoration: none;
+								border-bottom: 1px solid $base-color;
+							}
+						}
+					}
+				}
+			}
+			.col-copyright {
+				font-size: $smallfont;
+			}
+		}
+	}
+}
+// desktop view
+@media (min-width: 768px) {
+	.parallax #hero {
+		h1, .h1 {
+			font-size: 3rem;
+		}
+	}
+	#hero {
+		h1, .h1 {
+			font-size: 3rem;
+		}
+	}
+	main, #wrapper-pre-footer {
+		h1, .h1, .display-1 {
+			font-size: 2.5rem;
+		}
+		// h2, .h2, .display-2 {
+		// 	font-size: 2rem;
+		// }
+		// h3, .h3, h4, .h4, h5, .h5 {
+		// 	font-size: 1.25rem;
+		// }
+	}
+}
+// desktop view
+// @media (min-width: 992px) {
+// }

@@ -1,0 +1,22 @@
+// paggination
+ul.pagination {
+	li.page-item {
+		a.page-link {
+			color: $base-color;
+			border-color: $line-color;
+			&:hover {
+				background-color: #fff;
+			}
+		}
+		&.active {
+			.page-link {
+				color: #fff;
+				border-color: $base-color;
+				background-color: $base-color;
+			}
+		}
+		&:before {
+			content: none;
+		}
+	}
+}

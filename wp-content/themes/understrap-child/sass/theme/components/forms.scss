@@ -1,0 +1,289 @@
+// forms
+// global
+.wrapper {
+	// theme my login
+	// &-login {
+	// 	.tml {
+	// 		&-login {
+	// 			padding: 12px 24px;
+	// 			background-color: #fff;
+	// 			border: 1px solid $line-color;
+	// 			border-radius: .25rem;
+	// 			label {
+	// 				font-weight: 600;
+	// 			}
+	// 			input[type=text], input[type=password] {
+	// 				padding: 8px;
+	// 				border: 1px solid $line-color;
+	// 				border-radius: .25rem;
+	// 			}
+	// 		}
+	// 		&-rememberme-wrap {
+	// 			display: none;
+	// 		}
+	// 	}
+	// }
+	// input[type=submit], .tml-button {
+	// 	display: inline-block;
+	// 	padding: 15px 25px;
+	// 	color: #fff;
+	// 	font-size: 0.875rem;
+	// 	font-weight: 600;
+	// 	text-transform: uppercase;
+	// 	text-decoration: none;
+	// 	text-shadow: none;
+	// 	background:  #fff;
+	// 	border: 0;
+	// 	border-radius: 0;
+	// 	box-shadow: none;
+	// 	cursor: pointer;
+	// 	&:hover {
+	// 		color: #fff;
+	// 	}
+	// }
+	// *:focus {
+	// 	-webkit-appearance: none;
+	// 	-moz-appearance: none;
+	// 	appearance: none;
+	// 	outline: none;
+	// 	box-shadow: none;
+	// }
+	// label {
+	// 	visibility: hidden;
+	// 	position: absolute;
+	// }
+	&-search {
+		input[type=text] {
+			padding: 0!important;
+			color: $base-color;
+			background-color: transparent!important;
+			border: 0!important;
+			border-bottom: 1px solid $line-color!important;
+			&::placeholder {
+				color: $base-color!important;
+			}
+		}
+		button {
+			border: 0;
+			background: transparent;
+			&:hover, &:active, &:focus {
+				background: transparent!important;
+			}
+		}
+	}
+	&-search-bar {
+		background-color: #fff;
+		input[type=text] {
+			padding: 0!important;
+			color: $base-color;
+			background-color: transparent!important;
+			border: 0!important;
+			border-bottom: 1px solid $line-color!important;
+			&::placeholder {
+				color: $base-color!important;
+			}
+		}
+		button {
+			border: 0;
+			background: transparent;
+			&:hover, &:active, &:focus {
+				background: transparent!important;
+			}
+		}
+	}
+	label, legend {
+		color: $primary-color;
+		font-size: 1.125;
+		text-transform: uppercase;
+	}
+	fieldset {
+		label {
+			color: $base-color;
+			font-size: 1rem!important;
+			text-transform: unset;
+			letter-spacing: unset;
+		}
+	}
+	input[type=text], input[type=email], input[type=tel], input[type=number], textarea, select {
+		position: relative;
+		max-width: 100%;
+		margin: 0;
+		margin-bottom: 10px;
+		padding: 10px;
+		color: $base-color;
+		border: 0;
+		border: 1px solid $base-color-lighten;
+		border-radius: 0;
+		background-color: #fff;
+		-webkit-appearance: none;
+		-moz-appearance: none;
+		appearance: none;
+		&::placeholder {
+			color: $base-color-lighten;
+		}
+		&:focus, &:active {
+			border-bottom: 1px solid $base-color-lighten;
+		}
+	}
+	textarea {
+		height: 8rem!important;
+		background-color: #fff;
+		border-left: 1px solid $base-color-lighten;
+	}
+	// input[type=radio], input[type=checkbox] {
+	// 	display: none;
+	// }
+	// input[type=radio] + label, input[type=checkbox] + label {
+	// 	&:before {
+	// 		content: '';  
+	// 		display:inline-block;
+	// 		width: 18px;
+	// 		height: 18px;
+	// 		margin-right: 10px;
+	// 		vertical-align: middle;
+	// 		cursor: pointer;
+	// 		border: 1px solid $base-color;
+	// 		background-color: $base-color;
+	// 	}
+	// }
+	// input[type=radio] + label:before {
+	// 	border-radius: 50%;
+	// }
+	// input[type=radio]:checked + label, input[type=checkbox]:checked + label {
+	// 	position: relative;
+	// 	&:before {
+	// 		background-color: $base-color;
+	// 	}
+	// }
+	input[type=submit] {
+		display: inline-block;
+		padding: 7px 25px;
+		color: #fff!important;
+		font-size: 1rem;
+		font-weight: 700!important;
+		text-transform: uppercase;
+		text-decoration: none;
+		text-shadow: none;
+		background: #fff;
+		border: none;
+		border-radius: 0;
+		box-shadow: none;
+		cursor: pointer;
+		&:hover {
+			color: #fff;
+			background: $button-hover;
+			border-bottom: none!important;
+		}
+	}
+	*:focus {
+		-webkit-appearance: none;
+		-moz-appearance: none;
+		appearance: none;
+		outline: none;
+		box-shadow: none;
+	}
+	.bg-light-gray {
+		textarea {
+			background-color: #fff;
+		}
+	}
+}
+// 	gravity forms
+.gform {
+	&_wrapper {
+		&.gravity-theme {
+			.gfield {
+				&_radio {
+					.gchoice {
+						display: inline-table;
+						margin-left: 10px;
+						label {
+							margin-left: 5px;
+						}
+						&:first-child {
+							margin-left: 0;
+						}
+					}
+				}
+				&_checkbox {
+					.gchoice {
+						display: inline-table;
+						width: 100%;
+						label {
+							margin-left: 5px;
+						}
+					}
+				}
+				&_required {
+					display: none!important;
+				}
+				&--type-consent {
+					.ginput_container_consent {
+						display: inline-flex;
+						input[type=checkbox] {
+							margin-right: 10px;
+						}
+					}
+				}
+			}
+		}
+		.gform_footer, .gform_page_footer {
+			justify-content: end;
+		}
+		img.gform_ajax_spinner {
+			display: none;
+		}
+		// .gfield_error {
+		// 	input {
+		// 		border: 2px solid #ffc107;
+		// 	}
+		// 	.validation_message {
+		// 		display: none;
+		// 	}
+		// }
+		// .validation_error {
+		// 	font-weight: 700;
+		// 	color: #ffc107;
+		// }
+	}
+}
+@media (min-width: 768px) {
+	// gravity forms
+	.gform {
+		&_wrapper {
+			.gform_body {
+				.gfield {
+					&_checkbox {
+						.gchoice {
+							width: 50%;
+						}
+					}
+				}
+				.gf_left_half, .ginput_left {
+					display: inline-block;
+					vertical-align: top;
+					width: 50%;
+					margin-right: 8px;
+					padding-right: 8px;
+				}
+				.gf_right_half, .ginput_right {
+					position: relative;
+					display: inline-block;
+					vertical-align: top;
+					width: 50%;
+					margin-right: -8px;
+					padding-right: 8px;
+				}
+				.gf_left_third, .gf_middle_third, .gf_right_third {
+					display: inline-block;
+					vertical-align: top;
+					width: 33.3%;
+					padding-right: 10px;
+				}
+				.gf_right_third {
+					padding-right: 0;
+				}
+			}
+		}
+	}
+}

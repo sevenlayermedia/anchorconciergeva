@@ -1,0 +1,14 @@
+# Disallowed and allowed directories and files
+User-agent: *
+Allow: /wp-content/uploads/
+Allow: /wp-admin/admin-ajax.php
+Disallow: /wp-admin/
+Disallow: /wp-content/
+Disallow: /comment-page-
+Disallow: /trackback/
+Disallow: /xmlrpc.php
+Disallow: /feed/
+Disallow: /readme.html
+
+# Define website sitemaps
+Sitemap: https://qualityremodelingva.com/sitemap_index.xml

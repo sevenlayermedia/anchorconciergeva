@@ -1,0 +1,33 @@
+// modal
+.modal-dialog {
+    max-width: 1100px!important;
+    .close {
+        display: inline-block;
+        position: absolute;
+        right: -30px;
+        top: -30px;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        color: #fff;
+        font-weight: 400;
+        line-height: 0;
+        text-shadow: none;
+        background: transparent;
+        border: 1px solid #fff;
+        border-radius: 50%;
+        opacity: 100;
+        outline: 0;
+        z-index: 1;
+    }
+    .modal-content {
+        border: 0;
+        background: transparent;
+        & > .wrapper {
+            padding: 0!important;
+            & > .container {
+                padding: 0!important;
+            }
+        }
+    }
+}

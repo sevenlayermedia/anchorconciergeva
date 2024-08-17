@@ -1,0 +1,45 @@
+// google reviews
+#google-reviews, #schema {
+    .review {
+        &-meta {
+            display: flex;
+            img {
+                width: 70px;
+                height: 70px;
+                margin: 0;
+                margin-right: 15px;
+            }
+        }
+        &-author {
+            text-transform: capitalize;
+        }
+        &-stars {
+            ul {
+                display: flex;
+                justify-content: start;
+                margin: 0;
+                padding: 15px 0;
+                li {
+                    display: flex;
+                    list-style: none !important;
+                    margin-right: 1px;
+                    align-items: center;
+                    i.star {
+                        display: inline-block;
+                        color: $primary-color; /* Star colour */
+                        font-size: 1rem;
+                        font-style: normal;
+                        &.inactive {
+                            display: inline-block;
+                            color: #e3e3e3; /* Star colour */
+                            font-size: 1rem;
+                        }
+                    }
+                    .star:after {
+                        content: '\2605';
+                    }
+                }
+            }
+        }
+    }
+}
