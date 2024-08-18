@@ -213,6 +213,26 @@ main, #wrapper-pre-footer {
 				}
 			}
 		}
+		&.col-count-1 {
+			columns: 1;
+			-webkit-columns: 1;
+			-moz-columns: 1;
+		}
+		&.col-count-2 {
+			columns: 2;
+			-webkit-columns: 2;
+			-moz-columns: 2;
+		}
+		&.col-count-3 {
+			columns: 3;
+			-webkit-columns: 3;
+			-moz-columns: 3;
+		}
+		&.col-count-4 {
+			columns: 4;
+			-webkit-columns: 4;
+			-moz-columns: 4;
+		}
 	}
 	blockquote {
 		margin-bottom: 0;
@@ -410,8 +430,54 @@ footer {
 		// h3, .h3, h4, .h4, h5, .h5 {
 		// 	font-size: 1.25rem;
 		// }
+		ul {
+			&.col-md-count-1 {
+				columns: 1;
+				-webkit-columns: 1;
+				-moz-columns: 1;
+			}
+			&.col-md-count-2 {
+				columns: 2;
+				-webkit-columns: 2;
+				-moz-columns: 2;
+			}
+			&.col-md-count-3 {
+				columns: 3;
+				-webkit-columns: 3;
+				-moz-columns: 3;
+			}
+			&.col-md-count-4 {
+				columns: 4;
+				-webkit-columns: 4;
+				-moz-columns: 4;
+			}
+		}
 	}
 }
 // desktop view
-// @media (min-width: 992px) {
-// }
+@media (min-width: 992px) {
+	main, #wrapper-pre-footer {
+		ul {
+			&.col-lg-count-1 {
+				columns: 1;
+				-webkit-columns: 1;
+				-moz-columns: 1;
+			}
+			&.col-lg-count-2 {
+				columns: 2;
+				-webkit-columns: 2;
+				-moz-columns: 2;
+			}
+			&.col-lg-count-3 {
+				columns: 3;
+				-webkit-columns: 3;
+				-moz-columns: 3;
+			}
+			&.col-lg-count-4 {
+				columns: 4;
+				-webkit-columns: 4;
+				-moz-columns: 4;
+			}
+		}
+	}
+}
