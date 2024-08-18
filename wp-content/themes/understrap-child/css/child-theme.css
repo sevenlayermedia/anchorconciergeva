@@ -16744,6 +16744,19 @@ main ul, #wrapper-pre-footer ul {
       width: 15px;
       height: 15px;
       color: #d4af37; }
+  main ul.list-links li, #wrapper-pre-footer ul.list-links li {
+    position: relative;
+    padding-left: 10px; }
+    main ul.list-links li:before, #wrapper-pre-footer ul.list-links li:before {
+      content: '\f08e';
+      font: var(--fa-font-light);
+      display: inline;
+      position: absolute;
+      top: 3px;
+      left: 0px;
+      width: 15px;
+      height: 15px;
+      color: #d4af37; }
 
 main blockquote, #wrapper-pre-footer blockquote {
   margin-bottom: 0; }
@@ -17357,7 +17370,7 @@ footer .menu-footer-menu-container {
     right: 0;
     bottom: 0;
     left: 0;
-    background-color: rgba(22, 22, 23, 0.25); }
+    background-color: rgba(22, 22, 23, 0.5); }
 
 @media (min-width: 992px) {
   .parallax {
@@ -17901,13 +17914,15 @@ footer .menu-footer-menu-container {
       background: transparent !important; }
 
 .wrapper label, .wrapper legend {
-  color: #d4af37;
-  font-size: 1.125;
-  text-transform: uppercase; }
+  color: #0e1111;
+  font-size: 1rem;
+  font-weight: 600 !important;
+  text-transform: capitalize; }
 
 .wrapper fieldset label {
   color: #0e1111;
   font-size: 1rem !important;
+  font-weight: 600 !important;
   text-transform: unset;
   letter-spacing: unset; }
 
@@ -17919,38 +17934,63 @@ footer .menu-footer-menu-container {
   padding: 10px;
   color: #0e1111;
   border: 0;
-  border: 1px solid #ebebeb;
+  border: 1px solid #0e1111;
   border-radius: 0;
   background-color: #fff;
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none; }
   .wrapper input[type=text]::-webkit-input-placeholder, .wrapper input[type=email]::-webkit-input-placeholder, .wrapper input[type=tel]::-webkit-input-placeholder, .wrapper input[type=number]::-webkit-input-placeholder, .wrapper textarea::-webkit-input-placeholder, .wrapper select::-webkit-input-placeholder {
-    color: #ebebeb; }
+    color: #0e1111; }
   .wrapper input[type=text]::-moz-placeholder, .wrapper input[type=email]::-moz-placeholder, .wrapper input[type=tel]::-moz-placeholder, .wrapper input[type=number]::-moz-placeholder, .wrapper textarea::-moz-placeholder, .wrapper select::-moz-placeholder {
-    color: #ebebeb; }
+    color: #0e1111; }
   .wrapper input[type=text]::-ms-input-placeholder, .wrapper input[type=email]::-ms-input-placeholder, .wrapper input[type=tel]::-ms-input-placeholder, .wrapper input[type=number]::-ms-input-placeholder, .wrapper textarea::-ms-input-placeholder, .wrapper select::-ms-input-placeholder {
-    color: #ebebeb; }
+    color: #0e1111; }
   .wrapper input[type=text]::placeholder, .wrapper input[type=email]::placeholder, .wrapper input[type=tel]::placeholder, .wrapper input[type=number]::placeholder, .wrapper textarea::placeholder, .wrapper select::placeholder {
-    color: #ebebeb; }
+    color: #0e1111; }
   .wrapper input[type=text]:focus, .wrapper input[type=text]:active, .wrapper input[type=email]:focus, .wrapper input[type=email]:active, .wrapper input[type=tel]:focus, .wrapper input[type=tel]:active, .wrapper input[type=number]:focus, .wrapper input[type=number]:active, .wrapper textarea:focus, .wrapper textarea:active, .wrapper select:focus, .wrapper select:active {
-    border-bottom: 1px solid #ebebeb; }
+    border: 1px solid #d4af37; }
 
 .wrapper textarea {
   height: 8rem !important;
   background-color: #fff;
-  border-left: 1px solid #ebebeb; }
+  border: 1px solid #0e1111; }
+
+.wrapper input[type=radio], .wrapper input[type=checkbox] {
+  display: none; }
+
+.wrapper input[type=radio] + label:before, .wrapper input[type=checkbox] + label:before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  vertical-align: middle;
+  cursor: pointer;
+  border: 1px solid #0e1111;
+  background-color: #fff; }
+
+.wrapper input[type=radio] + label:before {
+  border-radius: 50%; }
+
+.wrapper input[type=radio]:checked + label, .wrapper input[type=checkbox]:checked + label {
+  position: relative; }
+  .wrapper input[type=radio]:checked + label:before, .wrapper input[type=checkbox]:checked + label:before {
+    background-color: #0e1111; }
 
 .wrapper input[type=submit] {
+  position: relative;
+  overflow: hidden;
   display: inline-block;
-  padding: 7px 25px;
-  color: #fff !important;
+  max-width: 320px;
+  padding: 10px 15px;
+  color: #0e1111 !important;
   font-size: 1rem;
-  font-weight: 700 !important;
-  text-transform: uppercase;
+  font-weight: 600 !important;
+  text-transform: capitalize;
   text-decoration: none;
   text-shadow: none;
-  background: #fff;
+  background: #d4af37;
   border: none;
   border-radius: 0;
   -webkit-box-shadow: none;
@@ -17960,6 +18000,18 @@ footer .menu-footer-menu-container {
     color: #fff;
     background: #d4af37;
     border-bottom: none !important; }
+    .wrapper input[type=submit]:hover:before {
+      left: 100%; }
+  .wrapper input[type=submit]:before {
+    content: "" !important;
+    position: absolute;
+    width: 100px;
+    height: 100%;
+    background-image: linear-gradient(120deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0) 70%);
+    top: 0;
+    left: -100px;
+    -webkit-transition: all 0.65s ease-in-out;
+    transition: all 0.65s ease-in-out; }
 
 .wrapper *:focus {
   -webkit-appearance: none;
@@ -17995,6 +18047,10 @@ footer .menu-footer-menu-container {
   display: inline-flex; }
   .gform_wrapper.gravity-theme .gfield--type-consent .ginput_container_consent input[type=checkbox] {
     margin-right: 10px; }
+
+.gform_wrapper.gravity-theme .gfield--type-consent .gfield_consent_description {
+  padding: 0 !important;
+  border: none !important; }
 
 .gform_wrapper .gform_footer, .gform_wrapper .gform_page_footer {
   -webkit-box-pack: end;
