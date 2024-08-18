@@ -103,9 +103,21 @@ include(locate_template('inc/acf-variables.php'));
 			}
 		endwhile;
 	} elseif(is_home()) {
-		get_template_part('loop-templates/page-modules/hero-empty', 'row');
+		// get_template_part('loop-templates/page-modules/hero-empty', 'row');
+		// loop through the rows of data
+		while(have_rows('header_content', 'option')):the_row();
+			if(get_row_layout() == 'hero') {
+				get_template_part('loop-templates/page-modules/hero', 'row');
+			}
+		endwhile;
 	} elseif(is_search()) {
-		get_template_part( 'loop-templates/page-modules/hero-empty', 'row');
+		// get_template_part( 'loop-templates/page-modules/hero-empty', 'row');
+		// loop through the rows of data
+		while(have_rows('header_content', 'option')):the_row();
+			if(get_row_layout() == 'hero') {
+				get_template_part('loop-templates/page-modules/hero', 'row');
+			}
+		endwhile;
 	} elseif(have_rows('header_content', 'option')) {
 		// loop through the rows of data
 		while(have_rows('header_content', 'option')):the_row();

@@ -27,7 +27,7 @@ if (is_page()) {
 }
 // blog
 if (is_home()) {
-    echo '<h1>Blog</h1>';
+    echo '<h1>Remodeling <span class="text-primary-color">Design Ideas</span></h1>';
 }
 // singular
 if (is_singular('post')) {
@@ -37,10 +37,10 @@ if (is_singular('post')) {
     echo '<h1 class="h2">' . get_the_title() . '</h1>';
 }
 // archive
-if (is_post_type_archive('news')) {
-    echo '<h1>In The News</h1>';
-    echo '';
-}
+// if (is_post_type_archive('news')) {
+//     echo '<h1>In The News</h1>';
+//     echo '';
+// }
 // custom taxonomy
 if (is_tax('')) {
     echo single_cat_title('<h1>', '</h1>');

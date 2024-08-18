@@ -36,7 +36,7 @@ $page_title_lc = strtolower($page_title);
 							$blog->the_post();
 							echo '<div class="col-12 col-sm-6 col-md-4 px-0 px-sm-3 grid-item">';
 							// $do_not_duplicate[] = $post->ID;
-							get_template_part( 'loop-templates/page-modules/cards/post-excerpt', 'card' );
+							get_template_part( 'loop-templates/page-modules/cards/post-no-excerpt', 'card' );
 							echo '</div><!-- .col-posts -->';
 						endwhile;
 					} else {

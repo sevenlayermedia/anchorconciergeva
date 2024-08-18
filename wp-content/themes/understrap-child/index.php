@@ -17,29 +17,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 get_header();
 include(locate_template('inc/acf-variables.php'));
 ?>
-<div class="wrapper pb-0" id="wrapper-posts">
-	<?php get_template_part( 'global-templates/page-title', 'check' ); ?>
-</div><!-- .container -->
 <main class="site-main" id="main" role="main">
-	<div id="wrapper-news-archive" class="wrapper light-gray-bg">
+	<div id="wrapper-posts" class="wrapper light-gray-bg">
 		<div class="container" id="content" tabindex="-1">
 			<div class="row">
-				<div class="content-area" id="primary">
-					<div class="col">
-						<div class="row">
-							<?php if (have_posts()): while (have_posts()): the_post(); ?>
-								<div class="col-12 my-2 grid-item">
-									<?php get_template_part( 'loop-templates/page-modules/cards/post-excerpt', 'card' ); ?>
-								</div><!-- .col -->
-							<?php endwhile; endif; ?>
-							<?php wp_reset_postdata(); ?>
-						</div><!-- .row -->
-						<!-- The pagination component -->
-						<div class="text-center">
-							<?php understrap_pagination(); ?>
-						</div>
+				<div class="col-12 pb-3">
+					<h2>Inspiring Kitchen &amp; Bathroom Remodeling Ideas for Your Dream Home</h2>
+					<p>When it comes to transforming your home, the kitchen and bathroom are two of the most impactful spaces to remodel. Whether you're dreaming of a sleek, modern kitchen or a spa-like bathroom retreat, the possibilities are endless. We'll explore a variety of kitchen and bathroom remodeling ideas that blend functionality with style, helping you create spaces that reflect your personal taste and enhance your daily living. From layout inspirations to the latest design trends, get ready to discover ideas that will turn your vision into reality.</p>
+				</div><!-- .col -->
+				<?php if (have_posts()): while (have_posts()): the_post(); ?>
+					<div class="col-12 col-md-4 my-2 grid-item">
+						<?php get_template_part( 'loop-templates/page-modules/cards/post-excerpt', 'card' ); ?>
 					</div><!-- .col -->
-				</div><!-- .content-area -->
+				<?php endwhile; endif; ?>
+				<?php wp_reset_postdata(); ?>
+				<!-- The pagination component -->
+				<div class="col-12 text-center">
+					<?php understrap_pagination(); ?>
+				</div>
 			</div><!-- .row -->
 		</div><!-- .container -->
 	</div><!-- .wrapper -->

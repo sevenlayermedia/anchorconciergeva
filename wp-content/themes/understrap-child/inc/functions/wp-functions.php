@@ -161,10 +161,14 @@ add_filter('the_title', 'remove_private_prefix');
 // add_filter( 'excerpt_length', 'wpdocs_excerpt_length', 999 );
 
 // excerpt replace [...]
-// function trim_excerpt($text) {
-// 	return str_replace(' [...]', '' . ' ... ', $text);
-// }
-// add_filter('get_the_excerpt', 'trim_excerpt');
+function trim_excerpt($text) {
+  $parts = explode('[...]', $text);
+  $before = $parts[0]; //before the [...] 
+  $after = $parts[1]; //after the [...] 
+	// return str_replace(' [...]', '' . ' [Read More]', $text);
+  return $before . ' ...';
+}
+add_filter('get_the_excerpt', 'trim_excerpt');
 
 // enable vcard upload
 // function enable_vcard_upload( $mime_types ){

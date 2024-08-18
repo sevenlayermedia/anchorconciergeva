@@ -30,7 +30,7 @@ include(locate_template('inc/acf-variables.php'));
 							echo '<div class="col-12 col-sm-6 px-0 py-3 grid-item">';
 							// $do_not_duplicate[] = $post->ID;
 					?>
-						<?php get_template_part( 'loop-templates/page-modules/cards/post-excerpt', 'card' ); ?>
+						<?php get_template_part( 'loop-templates/page-modules/cards/post-no-excerpt', 'card' ); ?>
 					<?php
 							echo '</div><!-- .col-posts -->';
 						endwhile;
