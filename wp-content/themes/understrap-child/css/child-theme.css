@@ -16721,14 +16721,16 @@ main a, #wrapper-pre-footer a {
 main ul, #wrapper-pre-footer ul {
   list-style-type: none;
   padding-left: 15px; }
-  main ul li.heading, #wrapper-pre-footer ul li.heading {
-    margin-left: -15px; }
-    main ul li.heading:before, #wrapper-pre-footer ul li.heading:before {
-      content: none; }
-  main ul li:before, #wrapper-pre-footer ul li:before {
-    content: '-';
-    position: absolute;
-    margin-left: -15px; }
+  main ul li, #wrapper-pre-footer ul li {
+    position: relative; }
+    main ul li.heading, #wrapper-pre-footer ul li.heading {
+      margin-left: -15px; }
+      main ul li.heading:before, #wrapper-pre-footer ul li.heading:before {
+        content: none; }
+    main ul li:before, #wrapper-pre-footer ul li:before {
+      content: '-';
+      position: absolute;
+      margin-left: -15px; }
   main ul.list-unstyled li:before, #wrapper-pre-footer ul.list-unstyled li:before {
     content: none; }
   main ul.list-checked li, #wrapper-pre-footer ul.list-checked li {
