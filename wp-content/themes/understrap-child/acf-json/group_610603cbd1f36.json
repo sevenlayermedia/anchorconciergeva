@@ -1,6 +1,6 @@
 {
     "key": "group_610603cbd1f36",
-    "title": "Parts",
+    "title": "Components & Utilities",
     "fields": [
         {
             "key": "field_6106b78e8ace2",
@@ -469,11 +469,11 @@
             ]
         },
         {
-            "key": "field_632715977cb52",
+            "key": "field_66cb58ae6d0d7",
             "label": "Accordion",
             "name": "accordion",
             "aria-label": "",
-            "type": "repeater",
+            "type": "group",
             "instructions": "",
             "required": 0,
             "conditional_logic": 0,
@@ -482,19 +482,14 @@
                 "class": "",
                 "id": ""
             },
-            "collapsed": "field_632715d77cb53",
-            "min": 1,
-            "max": 0,
             "layout": "block",
-            "button_label": "Add Row",
-            "rows_per_page": 20,
             "sub_fields": [
                 {
-                    "key": "field_632715d77cb53",
-                    "label": "Heading",
-                    "name": "accordion_heading",
+                    "key": "field_66cb58e96d0da",
+                    "label": "FAQ?",
+                    "name": "accordion_faq",
                     "aria-label": "",
-                    "type": "text",
+                    "type": "true_false",
                     "instructions": "",
                     "required": 0,
                     "conditional_logic": 0,
@@ -503,19 +498,18 @@
                         "class": "",
                         "id": ""
                     },
-                    "default_value": "",
-                    "placeholder": "",
-                    "prepend": "",
-                    "append": "",
-                    "maxlength": "",
-                    "parent_repeater": "field_632715977cb52"
+                    "message": "",
+                    "default_value": 0,
+                    "ui_on_text": "",
+                    "ui_off_text": "",
+                    "ui": 1
                 },
                 {
-                    "key": "field_632715f67cb54",
-                    "label": "Content",
-                    "name": "accordion_content",
+                    "key": "field_66cb59076d0db",
+                    "label": "Accordion Items",
+                    "name": "accordion_items",
                     "aria-label": "",
-                    "type": "wysiwyg",
+                    "type": "repeater",
                     "instructions": "",
                     "required": 0,
                     "conditional_logic": 0,
@@ -524,12 +518,57 @@
                         "class": "",
                         "id": ""
                     },
-                    "default_value": "",
-                    "tabs": "all",
-                    "toolbar": "basic",
-                    "media_upload": 1,
-                    "delay": 0,
-                    "parent_repeater": "field_632715977cb52"
+                    "layout": "block",
+                    "pagination": 0,
+                    "min": 0,
+                    "max": 0,
+                    "collapsed": "field_632715d77cb53",
+                    "button_label": "Add Row",
+                    "rows_per_page": 20,
+                    "sub_fields": [
+                        {
+                            "key": "field_632715d77cb53",
+                            "label": "Heading",
+                            "name": "accordion_heading",
+                            "aria-label": "",
+                            "type": "text",
+                            "instructions": "",
+                            "required": 0,
+                            "conditional_logic": 0,
+                            "wrapper": {
+                                "width": "",
+                                "class": "",
+                                "id": ""
+                            },
+                            "default_value": "",
+                            "placeholder": "",
+                            "prepend": "",
+                            "append": "",
+                            "maxlength": "",
+                            "parent_repeater": "field_66cb59076d0db"
+                        },
+                        {
+                            "key": "field_632715f67cb54",
+                            "label": "Content",
+                            "name": "accordion_content",
+                            "aria-label": "",
+                            "type": "wysiwyg",
+                            "instructions": "",
+                            "required": 0,
+                            "conditional_logic": 0,
+                            "wrapper": {
+                                "width": "",
+                                "class": "",
+                                "id": ""
+                            },
+                            "default_value": "",
+                            "tabs": "all",
+                            "toolbar": "basic",
+                            "media_upload": 1,
+                            "delay": 0,
+                            "parent_repeater": "field_66cb59076d0db"
+                        }
+                    ]
                 }
             ]
         },
@@ -981,7 +1020,9 @@
                         "class": "",
                         "id": ""
                     },
-                    "choices": [],
+                    "choices": {
+                        "1": "Contact Us"
+                    },
                     "default_value": false,
                     "allow_null": 0,
                     "multiple": 0,
@@ -1303,5 +1344,5 @@
     "active": false,
     "description": "",
     "show_in_rest": 0,
-    "modified": 1721588767
+    "modified": 1724603511
 }

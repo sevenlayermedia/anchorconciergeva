@@ -18008,6 +18008,21 @@ footer .menu-footer-menu-container {
   background-color: #fff;
   border: 1px solid #0e1111; }
 
+.wrapper select {
+  margin: 0;
+  margin-bottom: 10px !important;
+  padding: 10px !important;
+  padding-right: 40px !important;
+  color: #0e1111;
+  border: 0;
+  border: 1px solid #0e1111;
+  border-radius: 0;
+  background: url("../images/select-chevron-down.svg") no-repeat 98% 50%;
+  background-size: 15px;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none; }
+
 .wrapper input[type=radio], .wrapper input[type=checkbox] {
   display: none; }
 
@@ -19028,54 +19043,51 @@ ul.list-social {
   .list-specs .list-item:nth-last-child(-n+3) > div {
     border-bottom: 1px solid transparent; } }
 
-.accordion {
-  width: 100%; }
-  .accordion .tabs {
-    overflow: hidden; }
-  .accordion .tab {
-    width: 100%;
-    overflow: hidden; }
-    .accordion .tab-label {
-      display: -webkit-box;
-      display: -ms-flexbox;
-      display: flex;
-      -webkit-box-pack: end;
-          -ms-flex-pack: end;
-              justify-content: flex-end;
-      position: absolute;
-      top: 0;
-      right: 35px;
-      margin-bottom: 0;
-      padding: 1rem 0;
-      color: #007bff;
-      font-weight: 400;
-      background: transparent;
-      cursor: pointer;
-      /* icon */ }
-      .accordion .tab-label::before {
-        display: none; }
-      .accordion .tab-label::after {
-        content: 'View Profile \002B';
-        width: auto;
-        height: 1.5rem;
-        text-align: center;
-        -webkit-transition: all .35s;
-        transition: all .35s; }
-    .accordion .tab-content {
-      display: none;
-      padding: 0;
-      -webkit-transition: all .35s;
-      transition: all .35s; }
-  .accordion input[type=checkbox] {
+.accordion-item {
+  border-top: 1px solid #0e1111; }
+  .accordion-item:last-child {
+    border-bottom: 1px solid #0e1111; }
+
+.accordion-header {
+  position: relative;
+  width: 100%;
+  padding: 15px 60px 15px 0;
+  color: #0e1111;
+  background-color: transparent;
+  outline: none;
+  -webkit-transition: 0.4s;
+  transition: 0.4s;
+  cursor: pointer; }
+  .accordion-header:after {
+    content: '\f078';
     position: absolute;
-    opacity: 0;
-    z-index: -1; }
-  .accordion input:checked + .tab-label::after {
-    content: 'Close Profile \2715'; }
-  .accordion input:checked ~ .tab-content {
-    display: block; }
-  .accordion input:checked ~ .tab-content-excerpt {
-    display: none; }
+    top: 50%;
+    -webkit-transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%);
+    right: 15px;
+    color: #d4af37;
+    font: var(--fa-font-solid);
+    font-size: 18px; }
+  .accordion-header.active:after {
+    content: '\f077';
+    position: absolute;
+    top: 50%;
+    -webkit-transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%);
+    right: 15px;
+    color: #d4af37;
+    font: var(--fa-font-solid);
+    font-size: 18px; }
+
+.accordion-body {
+  overflow: hidden;
+  max-height: 0;
+  padding: 0;
+  text-align: left;
+  border-top: 0;
+  background-color: transparent;
+  -webkit-transition: max-height 0.2s ease-out;
+  transition: max-height 0.2s ease-out; }
 
 ul.pagination li.page-item a.page-link {
   color: #0e1111;

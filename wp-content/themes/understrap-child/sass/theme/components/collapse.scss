@@ -1,59 +1,52 @@
 // collapse
 .accordion {
+	&-item {
+		border-top: 1px solid $line-color;
+		&:last-child {
+			border-bottom: 1px solid $line-color;
+		}
+	}
+}
+.accordion-header {
+	position: relative;
 	width: 100%;
-	.tabs {
-		overflow: hidden;
-	}
-	.tab {
-		width: 100%;
-		overflow: hidden;
-		&-label {
-			display: flex;
-			justify-content: flex-end;
-			position: absolute;
-			top: 0;
-			right: 35px;
-			margin-bottom: 0;
-			padding: 1rem 0;
-			color: $blue;
-			font-weight: 400;
-			background: transparent;
-			cursor: pointer;
-			/* icon */
-			&::before {
-				display: none;
-			}
-			&::after {
-				content: 'View Profile \002B';
-				width: auto;
-				height: 1.5rem;
-				text-align: center;
-				transition: all .35s;
-			}
-		}
-		&-content {
-			display: none;
-			padding: 0;
-			transition: all .35s;
-		}
-	}
-	input[type=checkbox] {
+	padding: 15px 60px 15px 0;
+	color: $base-color;
+	background-color: transparent;
+	// border-top: 1px solid $line-color;
+	outline: none;
+	transition: 0.4s;
+	cursor: pointer;
+	&:after {
+		content: '\f078';
 		position: absolute;
-		opacity: 0;
-		z-index: -1;
+		top: 50%;
+		-webkit-transform: translate(-50%,-50%);
+  		transform: translate(-50%,-50%);
+		right: 15px;
+		color: $primary-color;
+		font: var(--fa-font-solid);
+		font-size: 18px;
 	}
-	// :checked
-	input:checked {
-		+ .tab-label {
-			&::after {
-				content: 'Close Profile \2715';
-			}
-		}
-		~ .tab-content {
-			display: block;
-		}
-		~ .tab-content-excerpt {
-			display: none;
-		}
+	&.active:after {
+		content: '\f077';
+		position: absolute;
+		top: 50%;
+		-webkit-transform: translate(-50%,-50%);
+  		transform: translate(-50%,-50%);
+		right: 15px;
+		color: $primary-color;
+		font: var(--fa-font-solid);
+		font-size: 18px;
 	}
+}
+.accordion-body {
+	overflow: hidden;
+	max-height: 0;
+	padding: 0;
+	text-align: left;
+	// border-bottom: 1px solid $line-color;
+	border-top: 0;
+	background-color: transparent;
+	transition: max-height 0.2s ease-out;
 }

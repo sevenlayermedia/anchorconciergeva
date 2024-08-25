@@ -56,3 +56,21 @@ jQuery(document).ready(function ($) {
 	}
 });
 </script>
+<?php if (array('acf_fc_layout' => 'accordion')): ?>
+	<!-- accordion -->
+	<script>
+	var acc = document.getElementsByClassName("accordion-header");
+	var i;
+	for (i = 0; i < acc.length; i++) {
+	acc[i].addEventListener("click", function() {
+		this.classList.toggle("active");
+		var panel = this.nextElementSibling;
+		if (panel.style.maxHeight) {
+		panel.style.maxHeight = null;
+		} else {
+		panel.style.maxHeight = panel.scrollHeight + "px";
+		} 
+	});
+	}
+	</script>
+<?php endif; ?>
