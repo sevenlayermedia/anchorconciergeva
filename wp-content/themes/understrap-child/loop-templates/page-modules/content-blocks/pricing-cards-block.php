@@ -14,39 +14,32 @@ include(locate_template('inc/acf-variables.php'));
 		<h3 class="h4">Remodel Pricing Guide:</h3>
 		<div class="h4 filters ml-md-4">Large Kitchen Medium Kitchen Small Kitchen</div>
 	</div>
-	<div class="row card-deck">
-		<div class="card col-12 col-md-4">
-			<img class="card-img-top" src="..." alt="Card image cap">
-			<div class="card-body">
-				<div class="card-title">Basic Level</div>
-				<p>Install new Level 1 cabinetry using the existing layout. Level 1 granite countertops. Level 1 Hardware. Basic undermount sink. Appliances remain in existing locations. Existing flooring to remain. This level may or may not include some items.</p>
-			</div><!-- .card-body -->
-			<div class="card-footer">
-				<div><span class="h3">$28k+</span> <br><span class="text-small">Est. Price Range</span></div>
-				<a href="#" class="btn" rel="noopener">Book Appointment</a>
-			</div><!-- .card-footer -->
-		</div><!-- .card .col -->
-		<div class="card col-12 col-md-4">
-			<img class="card-img-top" src="..." alt="Card image cap">
-			<div class="card-body">
-				<div class="card-title">Mid Level</div>
-				<p>Install Level 2 cabinetry with minor modifications. Level 2 granite/quartz countertops. Level 2 Hardware. Under mount or Farmhouse sink. Level 2 sink faucet. Appliances may be moved. Level 2 Flooring. Ceramic tile backsplash.</p>
-			</div><!-- .card-body -->
-			<div class="card-footer">
-			<div><span class="h3">$43k+</span> <br><span class="text-small">Est. Price Range</span></div>
-			<a href="#" class="btn" rel="noopener">Book Appointment</a>
-			</div><!-- .card-footer -->
-		</div><!-- .card .col -->
-		<div class="card col-12 col-md-4">
-			<img class="card-img-top" src="..." alt="Card image cap">
-			<div class="card-body">
-				<div class="card-title">Upper Level</div>
-				<p>Install Level 3 cabinetry with modifications and expand layout. Level 3 granite/quartz countertops. Level 3 Hardware. Under mount or Farmhouse sink. Level 3 sink faucet. Appliances may be moved. Level 2 Flooring. Ceramic tile backsplash.</p>
-			</div><!-- .card-body -->
-			<div class="card-footer">
-				<div><span class="h3">$62k+</span> <br><span class="text-small">Est. Price Range</span></div>
-				<a href="#" class="btn" rel="noopener">Book Appointment</a>
-			</div><!-- .card-footer -->
-		</div><!-- .card .col -->
-	</div><!-- .row -->
+	<?php
+	// Check rows exists.
+	if( have_rows('pricing_cards')) {
+		// Loop through rows.
+		echo '<div class="row card-deck">';
+		while( have_rows('pricing_cards') ) : the_row();
+			// Load sub field values.
+			$card_image = get_sub_field('card_image');
+			$card_title = get_sub_field('card_title');
+        	$card_description = get_sub_field('card_description');
+			$card_price = get_sub_field('card_price');
+			echo '<div class="card col-12 col-md-4">';
+			echo wp_get_attachment_image( $card_image, 'post_landscape_small', false, array('class' => 'card-img-top'));
+			echo '<div class="card-body">';
+			echo '<div class="card-title">'.$card_title.'</div>';
+			echo $card_description;
+			echo '</div><!-- .card-body -->';
+			echo '<div class="card-footer">';
+			echo '<div><span class="h3">$' . $card_price . '</span> <br><span class="text-small">Est. Price Range</span></div>';
+			echo '<a href="#" class="btn" rel="noopener">Book Appointment</a>';
+			echo '</div><!-- .card-footer -->';
+			echo '</div><!-- .card -->';
+		endwhile;
+		echo '</div><!-- .card-deck .row -->';
+	} else {
+		// do nothing
+	}
+	?>
 </div><!-- .block -->
