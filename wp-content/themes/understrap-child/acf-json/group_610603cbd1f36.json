@@ -1034,6 +1034,29 @@
             ]
         },
         {
+            "key": "field_66cbb6f2d9e69",
+            "label": "Pricing Cards",
+            "name": "pricing_cards",
+            "aria-label": "",
+            "type": "repeater",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "layout": "block",
+            "pagination": 0,
+            "min": 0,
+            "max": 0,
+            "collapsed": "",
+            "button_label": "Add Row",
+            "rows_per_page": 20,
+            "sub_fields": []
+        },
+        {
             "key": "field_6106b07512ebe",
             "label": "Spacing",
             "name": "spacing",
@@ -1344,5 +1367,5 @@
     "active": false,
     "description": "",
     "show_in_rest": 0,
-    "modified": 1724603511
+    "modified": 1724626727
 }

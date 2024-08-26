@@ -45,6 +45,8 @@ include(locate_template('inc/acf-variables.php'));
 								get_template_part( 'loop-templates/page-modules/content-blocks/video', 'block' );
 							elseif( get_row_layout() == 'button' ):
 								get_template_part( 'loop-templates/page-modules/content-blocks/button', 'block' );
+							elseif( get_row_layout() == 'pricing_cards' ):
+								get_template_part( 'loop-templates/page-modules/content-blocks/pricing-cards', 'block' );
 							elseif( get_row_layout() == 'spacing' ):
 								get_template_part( 'loop-templates/page-modules/content-blocks/spacing', 'block' );
 							elseif( get_row_layout() == 'horizontal_rule' ):

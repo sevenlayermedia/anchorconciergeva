@@ -453,6 +453,38 @@
                     "min": "",
                     "max": ""
                 },
+                "layout_66cbb73e4ab4f": {
+                    "key": "layout_66cbb73e4ab4f",
+                    "name": "pricing_cards",
+                    "label": "Pricing Cards",
+                    "display": "block",
+                    "sub_fields": [
+                        {
+                            "key": "field_66cbb73e4ab51",
+                            "label": "Pricing Cards",
+                            "name": "pricing_cards",
+                            "aria-label": "",
+                            "type": "clone",
+                            "instructions": "",
+                            "required": 0,
+                            "conditional_logic": 0,
+                            "wrapper": {
+                                "width": "",
+                                "class": "",
+                                "id": ""
+                            },
+                            "clone": [
+                                "field_66cbb6f2d9e69"
+                            ],
+                            "display": "seamless",
+                            "layout": "block",
+                            "prefix_label": 0,
+                            "prefix_name": 0
+                        }
+                    ],
+                    "min": "",
+                    "max": ""
+                },
                 "layout_6106b3473735d": {
                     "key": "layout_6106b3473735d",
                     "name": "horizontal_rule",
@@ -977,5 +1009,5 @@
     "active": false,
     "description": "Reusable blocks for Page Builder and Theme Settings.",
     "show_in_rest": 0,
-    "modified": 1724602713
+    "modified": 1724626804
 }

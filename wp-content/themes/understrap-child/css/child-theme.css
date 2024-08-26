@@ -18253,6 +18253,23 @@ footer.bg-base-color-light img:not(.brand) {
   border-top: 0;
   background-color: transparent; }
 
+.block-pricing-cards .card {
+  -webkit-box-shadow: 0px 2px 4px 0px rgba(55, 55, 55, 0.2);
+  box-shadow: 0px 2px 4px 0px rgba(55, 55, 55, 0.2);
+  padding: 0;
+  border: none;
+  border-radius: 0; }
+  .block-pricing-cards .card-img-top {
+    height: 200px; }
+  .block-pricing-cards .card-body {
+    padding: 15px; }
+  .block-pricing-cards .card-title {
+    font-weight: 600; }
+  .block-pricing-cards .card-footer {
+    padding: 15px;
+    border-top: 0;
+    background-color: transparent; }
+
 .wrapper-locations, .wrapper-location {
   /* fixes potential theme css conflict */ }
   .wrapper-locations .acf-map, .wrapper-location .acf-map {
