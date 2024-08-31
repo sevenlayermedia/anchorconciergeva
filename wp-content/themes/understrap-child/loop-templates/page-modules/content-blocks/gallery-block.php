@@ -135,9 +135,9 @@ include(locate_template('inc/acf-variables.php'));
 <?php if(($gallery_layout) == 'Carousel'): ?>
 <script>
 $(document).ready(function() {
-	$('.owl-carousel<?php if($gallery_id): echo '-' . $gallery_id; endif; ?>').owlCarousel({
+	$('.owl-carousel[data-slider-id="<?php if($gallery_id): echo $gallery_id; else: echo '1'; endif; ?>"').owlCarousel({
 		center: true,
-		loop: true,
+		loop: false,
 		margin: 15,
 		responsiveClass: true,
 		lazyLoad: true,
@@ -173,7 +173,9 @@ $(document).ready(function() {
 		},
 		thumbs: true,
 		thumbsPrerendered: true,
-	})
+		thumbContainerClass: 'owl-thumbs',
+		thumbItemClass: 'owl-thumb-item'
+	});
 })
 </script>
 <?php endif; ?>

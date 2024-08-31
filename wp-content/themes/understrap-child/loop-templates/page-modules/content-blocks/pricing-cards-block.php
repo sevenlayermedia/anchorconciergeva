@@ -8,14 +8,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 include(locate_template('inc/acf-variables.php'));
+$page_title = get_the_title();
+if (str_contains($page_title, 'Kitchen')) {
+    $remodel_location = 'Kitchen';
+} elseif (str_contains($page_title, 'Bathroom')) {
+	$remodel_location = 'Bathroom';
+}
 ?>
 <div class="block-pricing-cards py-4">
 	<div class="filter-container d-flex pb-4">
 		<h3 class="h4">Remodel Pricing Guide:</h3>
 		<div class="ml-md-4 filter-pricing-cards">
-			<button class="h4 button is-checked" data-filter=".large-project">Large Kitchen</button>
-			<button class="h4 button" data-filter=".medium-project">Medium Kitchen</button>
-			<button class="h4 button" data-filter=".small-project">Small Kitchen</button>
+			<button class="h4 button is-checked" data-filter=".large-project">Large <?php echo $remodel_location; ?></button>
+			<button class="h4 button" data-filter=".medium-project">Medium <?php echo $remodel_location; ?></button>
+			<button class="h4 button" data-filter=".small-project">Small <?php echo $remodel_location; ?></button>
 		</div><!-- .filter -->
 	</div>
 	<?php
