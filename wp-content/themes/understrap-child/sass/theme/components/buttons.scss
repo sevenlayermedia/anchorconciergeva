@@ -47,19 +47,19 @@
 			//animation: shine 3s infinite linear; /* animation */
 		}
 	}
-	.filter-button-group {
+	.filter-button-group, .filter-pricing-cards {
 		position: relative;
 		overflow: hidden;
 		overflow-x: auto;
 		overflow-y: hidden;
 		white-space: nowrap;
 		button {
-			padding: 3px 6px 6px;
-			color: $primary-color;
-			font-weight: normal;
+			padding: 0px 6px;
+			color: $base-color;
+			font-weight: 500;
 			background-color: transparent;
 			border: 0;
-			&.active, &:hover {
+			&.is-checked, &:hover {
 				color: $primary-color;
 			}
 		}

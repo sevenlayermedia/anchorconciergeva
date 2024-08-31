@@ -1056,32 +1056,6 @@
             "rows_per_page": 20,
             "sub_fields": [
                 {
-                    "key": "field_66cc68001c56e",
-                    "label": "Image",
-                    "name": "card_image",
-                    "aria-label": "",
-                    "type": "image",
-                    "instructions": "",
-                    "required": 0,
-                    "conditional_logic": 0,
-                    "wrapper": {
-                        "width": "",
-                        "class": "",
-                        "id": ""
-                    },
-                    "return_format": "id",
-                    "library": "all",
-                    "min_width": "",
-                    "min_height": "",
-                    "min_size": "",
-                    "max_width": 2560,
-                    "max_height": "",
-                    "max_size": 2,
-                    "mime_types": "jpeg, jpg, png",
-                    "preview_size": "thumbnail",
-                    "parent_repeater": "field_66cbb6f2d9e69"
-                },
-                {
                     "key": "field_66cc67d21c56d",
                     "label": "Title",
                     "name": "card_title",
@@ -1097,30 +1071,68 @@
                     },
                     "default_value": "",
                     "maxlength": "",
+                    "allow_in_bindings": 1,
                     "placeholder": "",
                     "prepend": "",
                     "append": "",
                     "parent_repeater": "field_66cbb6f2d9e69"
                 },
                 {
-                    "key": "field_66cc678c1c56c",
-                    "label": "Description",
-                    "name": "card_description",
+                    "key": "field_66d32f8a3ff4a",
+                    "label": "Project Size",
+                    "name": "card_project_size",
                     "aria-label": "",
-                    "type": "wysiwyg",
+                    "type": "select",
                     "instructions": "",
                     "required": 0,
                     "conditional_logic": 0,
                     "wrapper": {
-                        "width": "",
+                        "width": "33",
                         "class": "",
                         "id": ""
                     },
-                    "default_value": "",
-                    "tabs": "text",
-                    "media_upload": 0,
-                    "toolbar": "full",
-                    "delay": 0,
+                    "choices": {
+                        "small-project": "Small",
+                        "medium-project": "Medium",
+                        "large-project": "Large"
+                    },
+                    "default_value": false,
+                    "return_format": "array",
+                    "multiple": 0,
+                    "allow_null": 0,
+                    "allow_in_bindings": 0,
+                    "ui": 1,
+                    "ajax": 0,
+                    "placeholder": "",
+                    "parent_repeater": "field_66cbb6f2d9e69"
+                },
+                {
+                    "key": "field_66d3317ac158d",
+                    "label": "Level",
+                    "name": "card_level",
+                    "aria-label": "",
+                    "type": "select",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "33",
+                        "class": "",
+                        "id": ""
+                    },
+                    "choices": {
+                        "Basic Level": "Basic Level",
+                        "Mid Level": "Mid Level",
+                        "Upper Level": "Upper Level"
+                    },
+                    "default_value": false,
+                    "return_format": "value",
+                    "multiple": 0,
+                    "allow_null": 0,
+                    "allow_in_bindings": 0,
+                    "ui": 0,
+                    "ajax": 0,
+                    "placeholder": "",
                     "parent_repeater": "field_66cbb6f2d9e69"
                 },
                 {
@@ -1133,15 +1145,65 @@
                     "required": 0,
                     "conditional_logic": 0,
                     "wrapper": {
-                        "width": "",
+                        "width": "33",
                         "class": "",
                         "id": ""
                     },
                     "default_value": "",
                     "maxlength": "",
+                    "allow_in_bindings": 1,
                     "placeholder": "",
                     "prepend": "$",
                     "append": "",
+                    "parent_repeater": "field_66cbb6f2d9e69"
+                },
+                {
+                    "key": "field_66cc68001c56e",
+                    "label": "Image",
+                    "name": "card_image",
+                    "aria-label": "",
+                    "type": "image",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "25",
+                        "class": "",
+                        "id": ""
+                    },
+                    "return_format": "id",
+                    "library": "all",
+                    "min_width": "",
+                    "min_height": "",
+                    "min_size": "",
+                    "max_width": 2560,
+                    "max_height": "",
+                    "max_size": 2,
+                    "mime_types": "jpeg, jpg, png",
+                    "allow_in_bindings": 1,
+                    "preview_size": "thumbnail",
+                    "parent_repeater": "field_66cbb6f2d9e69"
+                },
+                {
+                    "key": "field_66cc678c1c56c",
+                    "label": "Description",
+                    "name": "card_description",
+                    "aria-label": "",
+                    "type": "wysiwyg",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "75",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "allow_in_bindings": 1,
+                    "tabs": "text",
+                    "media_upload": 0,
+                    "toolbar": "full",
+                    "delay": 0,
                     "parent_repeater": "field_66cbb6f2d9e69"
                 }
             ]
@@ -1457,5 +1519,5 @@
     "active": false,
     "description": "",
     "show_in_rest": 0,
-    "modified": 1724673920
+    "modified": 1725123941
 }

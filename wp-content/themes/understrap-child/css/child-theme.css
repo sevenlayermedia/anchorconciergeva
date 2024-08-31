@@ -17899,19 +17899,19 @@ footer .menu-footer-menu-container {
     -webkit-transition: all 0.65s ease-in-out;
     transition: all 0.65s ease-in-out; }
 
-.wrapper .filter-button-group {
+.wrapper .filter-button-group, .wrapper .filter-pricing-cards {
   position: relative;
   overflow: hidden;
   overflow-x: auto;
   overflow-y: hidden;
   white-space: nowrap; }
-  .wrapper .filter-button-group button {
-    padding: 3px 6px 6px;
-    color: #d4af37;
-    font-weight: normal;
+  .wrapper .filter-button-group button, .wrapper .filter-pricing-cards button {
+    padding: 0px 6px;
+    color: #0e1111;
+    font-weight: 500;
     background-color: transparent;
     border: 0; }
-    .wrapper .filter-button-group button.active, .wrapper .filter-button-group button:hover {
+    .wrapper .filter-button-group button.is-checked, .wrapper .filter-button-group button:hover, .wrapper .filter-pricing-cards button.is-checked, .wrapper .filter-pricing-cards button:hover {
       color: #d4af37; }
 
 .wrapper-cta a.btn {
