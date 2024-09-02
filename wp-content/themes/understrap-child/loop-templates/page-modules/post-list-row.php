@@ -17,8 +17,8 @@ $page_title_lc = strtolower($page_title);
 		<div class="row<?php if($row_class): echo ' ' . $row_class; endif; ?>" <?php if($row_background_color || $row_background_image): ?>style="<?php if($row_background_color): echo 'background-color: ' . $row_background_color; endif; ?><?php if($row_background_color && $row_background_image): echo '; '; endif; ?><?php if($row_background_image): echo 'background-image: url(' . $row_background_image['url'] . ')'; endif ?>"<?php endif; ?>>
 			<div class="col-12">
 				<div class="d-flex justify-content-sm-between">
-					<h2 class="h4">Elevate Your <?php if(str_contains($page_title_lc, 'itchen')): echo 'kitchen'; elseif(str_contains($page_title_lc, 'bathroom')): echo 'bathroom'; else: echo 'Space'; endif; ?></h2>
-					<div><?php echo '<a class="text-base-color text-decoration-none" href="' . esc_url( home_url('/')) . '">' . esc_html__('More Ideas', 'textdomain') . '<i class="pl-2 fa-solid fa-share"></i></a>'; ?></div>
+					<h2 class="h4">Elevate Your <?php if(str_contains($page_title_lc, 'kitchen')): echo 'kitchen'; elseif(str_contains($page_title_lc, 'bathroom')): echo 'bathroom'; else: echo 'Space'; endif; ?></h2>
+					<div><?php echo '<a class="text-base-color text-decoration-none" href="' . get_post_type_archive_link( 'post' ) . '">' . esc_html__('More Ideas', 'textdomain') . '<i class="pl-2 fa-solid fa-share"></i></a>'; ?></div>
 				</div>
 				<div class="card-deck">
 					<?php 
