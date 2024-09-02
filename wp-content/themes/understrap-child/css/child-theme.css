@@ -18155,7 +18155,8 @@ footer .menu-footer-menu-container {
     padding-right: 0; } }
 
 .logo-sm {
-  max-width: 150px; }
+  max-width: 150px;
+  max-height: 50px; }
 
 .wrapper .block-image:has(> img.fancy-border) {
   border: 2px solid #0e1111; }
