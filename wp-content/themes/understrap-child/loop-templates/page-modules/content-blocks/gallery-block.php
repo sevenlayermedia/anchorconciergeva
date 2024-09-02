@@ -178,18 +178,21 @@ $(document).ready(function() {
 		thumbContainerClass: 'owl-thumbs',
 		thumbItemClass: 'owl-thumb-item'
 	});
-	// Sync logic here
+	// Sync logic
     owl.on('changed.owl.carousel', function(event) {
-        // Sync thumbnails with the main carousel
         var currentIndex = event.item.index;
         $('.owl-thumb-item').removeClass('active');
         $('.owl-thumb-item').eq(currentIndex).addClass('active');
     });
 
-    // Sync main carousel when clicking on thumbnails
     $('.owl-thumb-item').on('click', function() {
         var index = $(this).index();
+        // Center the selected image
         owl.trigger('to.owl.carousel', [index, 300, true]);
+
+        // Add active state to clicked thumb
+        $('.owl-thumb-item').removeClass('active');
+        $(this).addClass('active');
     });
 })
 </script>
