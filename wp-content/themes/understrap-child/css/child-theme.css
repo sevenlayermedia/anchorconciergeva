@@ -17200,15 +17200,17 @@ nav .utility-navbar {
         .wrapper-main-navbar .navbar .main-navbar ul#main-menu li.nav-item:not(.btn) ul.dropdown-menu.show {
           min-width: 200px;
           margin-top: 0;
+          background-color: transparent;
           border: 0;
           border-radius: 0; }
           .wrapper-main-navbar .navbar .main-navbar ul#main-menu li.nav-item:not(.btn) ul.dropdown-menu.show li.nav-item {
             position: relative;
             margin: 0;
+            padding-right: 16px;
             text-align: right; }
             .wrapper-main-navbar .navbar .main-navbar ul#main-menu li.nav-item:not(.btn) ul.dropdown-menu.show li.nav-item a.dropdown-item {
               padding: 10px 0;
-              color: #0e1111;
+              color: #fff;
               font-family: "Montserrat", sans-serif;
               font-size: 1rem;
               font-weight: 600;
@@ -17362,6 +17364,7 @@ footer .menu-footer-menu-container {
           #wrapper-main-navbar .navbar .main-navbar ul#main-menu > li.nav-item ul.dropdown-menu.show li.nav-item, #wrapper-main-navbar .navbar-scroll .main-navbar ul#main-menu > li.nav-item ul.dropdown-menu.show li.nav-item, #wrapper-main-navbar .navbar-refresh .main-navbar ul#main-menu > li.nav-item ul.dropdown-menu.show li.nav-item, .wrapper-main-navbar .navbar .main-navbar ul#main-menu > li.nav-item ul.dropdown-menu.show li.nav-item, .wrapper-main-navbar .navbar-scroll .main-navbar ul#main-menu > li.nav-item ul.dropdown-menu.show li.nav-item, .wrapper-main-navbar .navbar-refresh .main-navbar ul#main-menu > li.nav-item ul.dropdown-menu.show li.nav-item {
             position: relative;
             margin: 0;
+            padding-right: 0;
             text-align: left; }
             #wrapper-main-navbar .navbar .main-navbar ul#main-menu > li.nav-item ul.dropdown-menu.show li.nav-item a.dropdown-item, #wrapper-main-navbar .navbar-scroll .main-navbar ul#main-menu > li.nav-item ul.dropdown-menu.show li.nav-item a.dropdown-item, #wrapper-main-navbar .navbar-refresh .main-navbar ul#main-menu > li.nav-item ul.dropdown-menu.show li.nav-item a.dropdown-item, .wrapper-main-navbar .navbar .main-navbar ul#main-menu > li.nav-item ul.dropdown-menu.show li.nav-item a.dropdown-item, .wrapper-main-navbar .navbar-scroll .main-navbar ul#main-menu > li.nav-item ul.dropdown-menu.show li.nav-item a.dropdown-item, .wrapper-main-navbar .navbar-refresh .main-navbar ul#main-menu > li.nav-item ul.dropdown-menu.show li.nav-item a.dropdown-item {
               padding: 5px 15px;

@@ -164,16 +164,18 @@ nav {
 						ul.dropdown-menu.show {
 							min-width: 200px;
 							margin-top: 0;
+							background-color: transparent;
 							border: 0;
 							border-radius: 0;
 							// box-shadow: rgba(0, 0, 0, 0.1) 0px 10px 15px -3px, rgba(0, 0, 0, 0.05) 0px 4px 6px -2px;
 							li.nav-item {
 								position: relative;
 								margin: 0;
+								padding-right: 16px;
 								text-align: right;
 								a.dropdown-item {
 									padding: 10px 0;
-									color: $base-color;
+									color: #fff;
 									font-family: $font-family-base;
 									font-size: 1rem;
 									font-weight: 600;
@@ -405,6 +407,7 @@ footer {
 								li.nav-item {
 									position: relative;
 									margin: 0;
+									padding-right: 0;
 									text-align: left;
 									a.dropdown-item {
 										padding: 5px 15px;
