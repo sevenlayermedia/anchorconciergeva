@@ -52,15 +52,17 @@ $disabled = ($view->key->is_editable) ? '' : 'disabled';
 
 <settinglist class='new-customer now-active'>
 
-	<h2><?php esc_html_e('New Customer','shortpixel-image-optimiser');?></h2>
-<p><?php esc_html_e('If you don\'t have an API Key, you can request one for free. Just press the "Request Key" button after checking that the e-mail is correct.','shortpixel-image-optimiser');?></p>
+	<h3><?php esc_html_e('New user?','shortpixel-image-optimiser');?></h3>
+	<?php echo UiHelper::getIcon('res/images/icon/new-user.svg'); ?>
+	<h2><?php esc_html_e('Create account','shortpixel-image-optimiser');?></h2>
+	<p><?php esc_html_e('If you don\'t have an API Key, you can request one for free. Just press the "Request Key" button after checking that the e-mail is correct.','shortpixel-image-optimiser');?></p>
 
   <form method="POST" action="<?php echo esc_url(add_query_arg(array('noheader' => 'true', 'sp-action' => 'action_request_new_key'))) ?>"
       id="shortpixel-form-request-key">
 
   <setting>
-      <name for="pluginemail"><?php esc_html_e('E-mail address:','shortpixel-image-optimiser');?></name>
       <content>
+      <name for="pluginemail"><?php esc_html_e('E-mail address:','shortpixel-image-optimiser');?></name>
               <input name="pluginemail" type="text" id="pluginemail" value="<?php echo esc_attr( sanitize_email($adminEmail) );?>" class="regular-text" <?php echo $disabled ?> />
 
               <span class="spinner" id="pluginemail_spinner" style="float:none;"></span>
@@ -81,16 +83,21 @@ $disabled = ($view->key->is_editable) ? '' : 'disabled';
                     } else {
                         esc_html_e('Please input your e-mail address and press the Request Key button.','shortpixel-image-optimiser');
                     }
-                    ?><p><span style="position:relative;">
+                    ?>
+                </p>
+                <p>
                     <label for='tos'>
+                      <span style="position:relative;">
+
                         <input name="tos" type="checkbox" id="tos">
                         <img class="tos-robo" alt="<?php esc_html_e('ShortPixel logo', 'shortpixel-image-optimiser'); ?>"
                              src="<?php echo esc_url(wpSPIO()->plugin_url('res/img/slider.png' ));?>" style="position: absolute;left: -95px;bottom: -26px;display:none;">
                         <img class="tos-hand" alt="<?php esc_html_e('Hand pointing', 'shortpixel-image-optimiser'); ?>"
                              src="<?php echo esc_url(wpSPIO()->plugin_url('res/img/point.png' ));?>" style="position: absolute;left: -39px;bottom: -9px;display:none;">
+
                     </span>
                     <?php printf(esc_html__('I have read and I agree to the %s Terms of Service %s and the %s Privacy Policy %s (%s GDPR compliant %s).','shortpixel-image-optimiser'), '<a href="https://shortpixel.com/tos" target="_blank">', '</a>', '<a href="https://shortpixel.com/privacy" target="_blank">', '</a>', '<a href="https://shortpixel.com/privacy#gdpr" target="_blank">', '</a>');
-                    ?> </label></p>
+                    ?></label> </p>
               </info>
       </content>
   </setting>
@@ -98,19 +105,22 @@ $disabled = ($view->key->is_editable) ? '' : 'disabled';
 </settinglist>
 
 <settinglist class='existing-customer'>
-	<h2>
-			<?php esc_html_e('Existing Customer','shortpixel-image-optimiser');?>
-	</h2>
+	<h3>
+			<?php esc_html_e('Already have an account?','shortpixel-image-optimiser');?>
+	</h3>
+
+	<?php echo UiHelper::getIcon('res/images/icon/login.svg'); ?>
+	<h2><?php esc_html_e('Login','shortpixel-image-optimiser');?></h2>
+
 	<p>
 	    <?php esc_html_e('Welcome back! If you already have an API Key please input it below and press Validate.','shortpixel-image-optimiser');?>
 	</p>
 
-
   <setting>
+      <content>
       <name>
           <?php esc_html_e('API Key:','shortpixel-image-optimiser');?>
       </name>
-      <content>
         <input name="login_apiKey" type="text" id="key" value="<?php echo esc_attr( $view->key->apiKey );?>"
            class="regular-text" <?php echo $disabled ?>>
 
@@ -125,7 +135,7 @@ $disabled = ($view->key->is_editable) ? '' : 'disabled';
   </setting>
 
 </settinglist>
-</label>
+
 
 
 
@@ -138,7 +148,7 @@ $disabled = ($view->key->is_editable) ? '' : 'disabled';
   </div>
 <settinglist class='onboard-submit'>
 
-  <button type="button" name="add-key"><?php esc_html_e('Continue', 'shortpixel-image-optimiser'); ?></button>
+  <button type="button" name="add-key"><?php esc_html_e('Continue', 'shortpixel-image-optimiser'); ?><span class='dots'>.</span></button>
 
 </settinglist>
 

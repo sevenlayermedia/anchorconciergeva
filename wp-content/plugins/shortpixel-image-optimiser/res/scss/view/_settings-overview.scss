@@ -131,8 +131,9 @@
 
 
              i.mainblock-status {
-							 width: 70px;
-							 height: 75px;
+		width: 70px;
+		height: 75px;
+		background-size: contain;
              }
              margin-right: 20px;
              @include breakpoint(0, 786px)
@@ -407,6 +408,10 @@
         padding-left: 35px;
         height: 36px;
         width: 240px;
+	&:focus {
+	  outline: none;
+	  box-shadow: none;
+	}
       }
 
       content button {
