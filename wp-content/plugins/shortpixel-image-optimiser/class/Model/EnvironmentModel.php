@@ -17,6 +17,7 @@ class EnvironmentModel extends \ShortPixel\Model
     public $is_nginx;
     public $is_apache;
     public $is_gd_installed;
+    public $is_imagick_installed;
     public $is_curl_installed;
     private $disabled_functions = array();
 
@@ -38,6 +39,7 @@ class EnvironmentModel extends \ShortPixel\Model
     public $is_screen_to_use = false; // where shortpixel optimizer loads
     public $is_our_screen = false; // where shortpixel hooks in more complicated functions.
 		public $is_gutenberg_editor = false;
+    public $is_classic_editor = false; 
     public $is_bulk_page = false; // ShortPixel bulk screen.
     public $screen_id = false;
 
@@ -210,6 +212,8 @@ class EnvironmentModel extends \ShortPixel\Model
     $this->is_nginx = ! empty($_SERVER["SERVER_SOFTWARE"]) && strpos(strtolower(wp_unslash($_SERVER["SERVER_SOFTWARE"])), 'nginx') !== false ? true : false;
     $this->is_apache = ! empty($_SERVER["SERVER_SOFTWARE"]) && strpos(strtolower(wp_unslash($_SERVER["SERVER_SOFTWARE"])), 'apache') !== false ? true : false;
     $this->is_gd_installed = function_exists('imagecreatefrompng') && function_exists('imagejpeg');
+    $this->is_imagick_installed = (extension_loaded('imagick')) ? true : false; 
+
     $this->is_curl_installed = function_exists('curl_init');
 
     $this->memoryLimit = $this->unitToInt(ini_get('memory_limit'));
@@ -263,7 +267,7 @@ class EnvironmentModel extends \ShortPixel\Model
         'edit-page', // all pages
         'media', // add new item screen
     );
-  //  var_dump($use_screens);
+
     $use_screens = apply_filters('shortpixel/init/optimize_on_screens', $use_screens, $screen);
 
     $this->screen_id = $screen->id;
@@ -285,6 +289,7 @@ class EnvironmentModel extends \ShortPixel\Model
         return false;
     }
 
+
     if ( in_array($screen->id, $pages))
     {
        $this->is_screen_to_use = true;
@@ -298,6 +303,17 @@ class EnvironmentModel extends \ShortPixel\Model
 			  $this->is_screen_to_use = true;
 				$this->is_gutenberg_editor = true;
 	  }
+    // If settings / classic editor is by default, this get is not included, so test-override for now to always load on post, see if other page editor have issues with this. 
+    // If no issues, at some point this statements should be done uh better. 
+    elseif (isset($_GET['classic-editor']) || 'post' === $screen->id)
+    {
+      $this->is_screen_to_use = true;
+      $this->is_classic_editor = true;
+      
+    }
+    
+    
+    
 
     $this->screen_is_set = true;
   }
