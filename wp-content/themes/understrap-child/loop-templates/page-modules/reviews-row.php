@@ -39,9 +39,9 @@ if($review_date_show == true) {
 				<div class="pb-4 pb-sm-0">
 					<h3><?php echo get_bloginfo( 'name' ); ?> Reviews</h3>
 					<div id="schema" class="schema"></div>
-					<div><a href="https://maps.app.goo.gl/F691Kj98wexSmpM96" target="_blank" rel="noopener">Read our reviews</a></div>
+					<div><a href="https://www.google.com/maps/place/?q=place_id:<?php echo $application_google_places_id; ?>" target="_blank" rel="noopener">Read our reviews</a></div>
 				</div>
-				<div class="block-button ml-auto"><a href="https://g.page/r/CaGzJoDpqWVzEAI/review" class="btn" target="_blank" rel="noopener">Write a Review</a></div>
+				<div class="block-button ml-auto"><a href="https://search.google.com/local/writereview?placeid=<?php echo $application_google_places_id; ?>" class="btn" target="_blank" rel="noopener">Write a Review</a></div>
 			</div>
 			<div id="google-reviews" class="col-md px-0"></div>
 			<script>
