@@ -76,17 +76,16 @@
       }
     });
     }
-    var sort_by_date = function(ray) {
+   var sort_by_date = function(ray) {
       ray.sort(function(a, b){
-        var keyA = new Date(a.time),
-        keyB = new Date(b.time);
-        // Compare the 2 dates
-        if(keyA < keyB) return -1;
-        if(keyA > keyB) return 1;
+        var keyA = new Date(a.time * 1000);
+        var keyB = new Date(b.time * 1000);
+        if (keyA < keyB) return -1;
+        if (keyA > keyB) return 1;
         return 0;
       });
       return ray;
-    }
+    };
     var filter_minimum_rating = function(reviews){
       for (var i = reviews.length -1; i >= 0; i--) {
         if(reviews[i].rating < plugin.settings.min_rating){
@@ -106,11 +105,9 @@
       for (var i = row_count; i >= 0; i--) {
         var stars = renderStars(reviews[i].rating);
         var date = convertTime(reviews[i].time);
-        if (plugin.settings.showReviewDate == true) {
-          review_date = "<span class='review-date' itemprop='datePublished'>" + date + "</span> ";
-        } else {
-          review_date = "<span class='review-date' itemprop='datePublished'></span> ";
-        }
+        var review_date = plugin.settings.showReviewDate === true
+        ? "<span class='review-date' itemprop='datePublished'>" + date + "</span> "
+        : "<span class='review-date' itemprop='datePublished'></span> ";
         html = html+"<div class='review-item col-12 grid-item' itemprop='review' itemscope itemtype='http://schema.org/Review'><div class='card h-400px p-4 overflow-auto'><div class='review-meta align-items-center'><img src='"+reviews[i].profile_photo_url+"'/><div><span class='review-author d-block font-weight-bold' itemprop='author'>"+reviews[i].author_name+"</span><span class='review-sep'></span>"+review_date+"</span></div><i class='icon-google-mark ml-auto'></i></div>"+stars+"<div class='review-inner'><meta itemprop='itemReviewed' content='http://schema.org/<?php echo $business_type; ?>' /><p class='review-text' itemprop='description'>"+reviews[i].text+"</p></div></div></div>"
       };
       html = html+"</div>"
@@ -132,25 +129,41 @@
       }
     }
     var renderStars = function(rating) {
-      var activeStars = parseInt(rating);
-      var inactiveStars = 5 - activeStars;
-      var stars = "<div class='review-stars' itemprop='reviewRating' itemscope itemtype='http://schema.org/Rating'><meta itemprop='worstRating' content='1'/><meta itemprop='ratingValue' content='" + rating + "'/><meta itemprop='bestRating' content='5'/><ul class='list-unstyled py-0'>";
-      // fill in gold stars
-      for (var i = 0; i < rating; i++) {
-        stars = stars+"<li><i class='star'></i></li>";
-      };
-      if(inactiveStars > 0){
-        for (var i = 0; i < inactiveStars; i++) {
-            if (i === 0) {
-                stars += "<li style='position: relative;'><i class='star inactive'></i><i class='star' style='position: absolute;bottom: 0;left: 0;overflow: hidden;width: "+width+"'></i></li>";
-            } else {
-                stars += "<li><i class='star inactive'></i></li>";
-            }
-        };
+      rating = Math.max(0, Math.min(5, Number(rating) || 0));
+
+      var activeStars   = Math.floor(rating);          // full stars
+      var fractional    = rating - activeStars;        // 0..1
+      var hasPartial    = fractional > 0;
+      var inactiveStars = 5 - activeStars - (hasPartial ? 1 : 0);
+
+      var stars = "<div class='review-stars' itemprop='reviewRating' itemscope itemtype='http://schema.org/Rating'>"
+                + "<meta itemprop='worstRating' content='1'/>"
+                + "<meta itemprop='ratingValue' content='" + rating + "'/>"
+                + "<meta itemprop='bestRating' content='5'/>"
+                + "<ul class='list-unstyled py-0'>";
+
+      // full stars
+      for (var i = 0; i < activeStars; i++) {
+        stars += "<li><i class='star'></i></li>";
       }
-      stars = stars+"</ul></div>";
+
+      // partial star (overlay a filled star on an inactive one)
+      if (hasPartial) {
+        var width = (fractional * 100).toFixed(2) + "%";
+        stars += "<li style='position: relative;'>"
+              +    "<i class='star inactive'></i>"
+              +    "<i class='star' style='position:absolute;bottom:0;left:0;overflow:hidden;width:" + width + ";'></i>"
+              +  "</li>";
+      }
+
+      // remaining empty stars
+      for (var j = 0; j < inactiveStars; j++) {
+        stars += "<li><i class='star inactive'></i></li>";
+      }
+
+      stars += "</ul></div>";
       return stars;
-    }
+    };
     var convertTime = function(UNIX_timestamp) {
       var a = new Date(UNIX_timestamp * 1000);
       var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

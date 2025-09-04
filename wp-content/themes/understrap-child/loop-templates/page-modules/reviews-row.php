@@ -26,7 +26,7 @@ if($review_date_show == true) {
 			<script src="<?php echo get_stylesheet_directory_uri() . '/js/jquery.min.js'; ?>"></script>
 			<script src="<?php echo get_stylesheet_directory_uri() . '/js/owl.carousel.js'; ?>"></script>
 			<script src="https://maps.googleapis.com/maps/api/js?v=3.exp&key=<?php echo $application_google_maps_api_key; ?>&libraries=places"></script>
-			<script src="<?php echo get_stylesheet_directory_uri() . '/js/google-places.js'; ?>"></script>
+			<script src="<?php echo get_stylesheet_directory_uri() . '/js/google-places.js?v=' . filemtime(get_stylesheet_directory() . '/js/google-places.js'); ?>"></script>
 			<meta itemscope itemtype="http://schema.org/<?php echo $business_type; ?>" />
 			<meta itemprop="name" content="<?php echo $business_name; ?>" />
 			<!-- <meta itemprop="image" content="" /> -->
