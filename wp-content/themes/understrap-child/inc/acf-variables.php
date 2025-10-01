@@ -357,10 +357,12 @@ $col_6_settings = get_sub_field('col_6_settings_col_settings');
     $profile_phone = get_field('profile_phone');
     $profile_email = get_field('profile_email');
     $profile_sales_territories = get_field('profile_sales_territories');
-     // reviews
-     $review_settings = get_sub_field('review_settings');
-     $review_minimum_rating = $review_settings['review_minimum_rating'];
-     $review_date_show = $review_settings['review_date_show'];
+    // reviews
+    $review_settings = get_sub_field('review_settings');
+    if(!empty($review_settings)) {
+        $review_minimum_rating = $review_settings['review_minimum_rating'];
+        $review_date_show = $review_settings['review_date_show'];
+    }
 // theme element variables
     // site settings
     $site_layout = get_field('site_layout', 'option');
