@@ -3,16 +3,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-// adds options page to admin area.
-if( function_exists('acf_add_options_page') ) {
-	acf_add_options_page(array(
-		'page_title' 	=> 'Theme Settings',
-		'menu_title'	=> 'Theme Settings',
-		'menu_slug' 	=> 'theme-settings',
-		'capability'	=> 'edit_posts',
-		'redirect'		=> false
-	));
-}
+// Adds options page to admin area (load after ACF initializes)
+add_action( 'acf/init', function() {
+	if ( function_exists( 'acf_add_options_page' ) ) {
+		acf_add_options_page( array(
+			'page_title'  => 'Theme Settings',
+			'menu_title'  => 'Theme Settings',
+			'menu_slug'   => 'theme-settings',
+			'capability'  => 'edit_posts',
+			'redirect'    => false,
+		) );
+	}
+});
 
 // extend wordpress search to include custom fields
 // function cf_search_join( $join ) {

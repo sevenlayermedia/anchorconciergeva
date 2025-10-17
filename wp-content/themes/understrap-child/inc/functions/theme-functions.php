@@ -14,20 +14,72 @@ function understrap_remove_scripts() {
 }
 add_action( 'wp_enqueue_scripts', 'understrap_remove_scripts', 20 );
 
+// ===========================================================
+// Child theme styles with preload + cache busting
+// ===========================================================
 function theme_enqueue_styles() {
+	$the_theme = wp_get_theme();
+	$css_file  = get_stylesheet_directory() . '/css/child-theme.min.css';
+	$js_file   = get_stylesheet_directory() . '/js/child-theme.min.js';
 
-	// Get the theme data
-    $the_theme = wp_get_theme();
-    $cache_buster = date("YmdHi", filemtime( get_stylesheet_directory() . '/css/child-theme.min.css'));
-    wp_enqueue_style( 'child-understrap-styles', get_stylesheet_directory_uri() . '/css/child-theme.min.css', array(), $cache_buster, 'all' );
-    wp_enqueue_script( 'jquery');
-    wp_enqueue_script( 'child-understrap-scripts', get_stylesheet_directory_uri() . '/js/child-theme.min.js', array(), $the_theme->get( 'Version' ), true );
-    if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
-        wp_enqueue_script( 'comment-reply' );
-    }
+	// --- Cache buster for CSS ---
+	if ( file_exists( $css_file ) ) {
+		$cache_buster = date( "YmdHi", filemtime( $css_file ) );
+	} else {
+		$cache_buster = date( "YmdHi" ); // fallback
+	}
+
+	// Enqueue child theme CSS
+	wp_enqueue_style(
+		'child-understrap-styles',
+		get_stylesheet_directory_uri() . '/css/child-theme.min.css',
+		array(),
+		$cache_buster,
+		'all'
+	);
+
+	// --- Enqueue Scripts ---
+	wp_enqueue_script( 'jquery' );
+
+	if ( file_exists( $js_file ) ) {
+		$js_version = date( "YmdHi", filemtime( $js_file ) );
+	} else {
+		$js_version = $the_theme->get( 'Version' );
+	}
+
+	wp_enqueue_script(
+		'child-understrap-scripts',
+		get_stylesheet_directory_uri() . '/js/child-theme.min.js',
+		array(),
+		$js_version,
+		true
+	);
+
+	// Threaded comments
+	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
+		wp_enqueue_script( 'comment-reply' );
+	}
 }
-add_action( 'wp_enqueue_scripts', 'theme_enqueue_styles' );
+add_action( 'wp_enqueue_scripts', 'theme_enqueue_styles', 20 );
 
+// ===========================================================
+// Safe preload for child theme stylesheet
+// ===========================================================
+function child_theme_preload_styles( $html, $handle ) {
+	if ( $handle === 'child-understrap-styles' ) {
+		$href = esc_url( get_stylesheet_directory_uri() . '/css/child-theme.min.css' );
+
+		// Append preload BEFORE the regular stylesheet tag
+		$preload  = '<link rel="preload" href="' . $href . '" as="style" media="all" crossorigin>' . "\n";
+		$preload .= $html; // Keep WordPress's normal stylesheet output
+
+		return $preload;
+	}
+	return $html;
+}
+add_filter( 'style_loader_tag', 'child_theme_preload_styles', 10, 2 );
+
+// Textdomain, page templates, and image sizes
 function add_child_theme_textdomain() {
     load_child_theme_textdomain( 'understrap-child', get_stylesheet_directory() . '/languages' );
 }
