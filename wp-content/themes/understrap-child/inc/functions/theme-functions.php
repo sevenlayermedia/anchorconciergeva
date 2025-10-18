@@ -67,11 +67,13 @@ add_action( 'wp_enqueue_scripts', 'theme_enqueue_styles', 20 );
 // ===========================================================
 function child_theme_preload_styles( $html, $handle ) {
 	if ( $handle === 'child-understrap-styles' ) {
-		$href = esc_url( get_stylesheet_directory_uri() . '/css/child-theme.min.css' );
+		$css_file = get_stylesheet_directory() . '/css/child-theme.min.css';
+		$cache_buster = file_exists( $css_file ) ? date( "YmdHi", filemtime( $css_file ) ) : date( "YmdHi" );
+		$href = esc_url( get_stylesheet_directory_uri() . '/css/child-theme.min.css?ver=' . $cache_buster );
 
-		// Append preload BEFORE the regular stylesheet tag
-		$preload  = '<link rel="preload" href="' . $href . '" as="style" media="all" crossorigin>' . "\n";
-		$preload .= $html; // Keep WordPress's normal stylesheet output
+		// Match the enqueued stylesheet exactly
+		$preload  = '<link rel="preload" href="' . $href . '" as="style" />';
+		$preload .= "\n" . $html;
 
 		return $preload;
 	}
