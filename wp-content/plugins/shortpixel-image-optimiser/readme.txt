@@ -2,9 +2,9 @@
 Contributors: ShortPixel
 Tags: convert webp, optimize images, image optimization, resize, compress images
 Requires at least: 4.8.0
-Tested up to: 6.8
+Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 6.3.5
+Stable tag: 6.4.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,7 +28,14 @@ Make an instant <a href="https://shortpixel.com/image-compression-test" target="
 
 == 💡 Why is ShortPixel the best choice for image optimization or PDF compression? ==
 
-### 🆕 New! Freshly added image SEO features ###
+### 🆕 New! Brand new AI features ###
+
+* AI Image Upscale (2x, 3x, 4x) - Upscale smaller images with high-quality AI upscaling, perfect for retina displays and crisp visuals.
+* AI Background Removal – Instantly remove background from your images with one click, ideal for creating clean product photos. After the background is removed, your image can have a transparent background or be filled with a single solid color.
+* AI Image Titles - In addition to ALT text, captions, and descriptions, you can now generate smart image titles using AI for better SEO.
+* Bulk Remove AI Data - Easily clear all AI-generated image SEO data in one go.
+
+### 🆕 New! Freshly added AI Image SEO features ###
 
 * AI-powered image SEO – Automatically generate ALT text, captions, and image descriptions for all your images.
 * Bulk mode – Mass-generate and update details for all your images.
@@ -38,12 +45,14 @@ Make an instant <a href="https://shortpixel.com/image-compression-test" target="
 * Unlimited credits – AI-generate image titles, captions, and more with our Unlimited plan.
 * Accessibility – Improve website accessibility by generating all the necessary metadata for each image.
 
-### 🆕 New! Freshly added features ###
+### Freshly added features ###
 
 * Compress WebP images – ShortPixel now also <a href="https://shortpixel.com/blog/introducing-smartcompress/" target="_blank">smartly compresses</a> all your existing WebP images.
 * Added support for serving CSS, JS and fonts from our global CDN.
 * Save & Restore option for all settings – ideal for agencies and users managing multiple websites.
 * Decide whether AI bots can use your images for machine learning (ML) training, or <a href="https://shortpixel.com/blog/prevent-ai-data-mining-on-images/" target="_blank">block them entirely</a>.
+* You can now exclude images from optimization based on their upload date, perfect for skipping older or already optimized media.
+* Filter and select images in bulk using date-based criteria, giving you precise control over what gets optimized and when.
 
 ### 🌍 Faster Websites for Global Audiences ###
 
@@ -305,6 +314,11 @@ where `APIKEY` is the API Key received upon sign up.
 = Where do I report security bugs found in this plugin? =
 Please report security bugs found in the source code of the ShortPixel Image Optimizer plugin through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/shortpixel-image-optimiser). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
 
+= Does the plugin use any external services =
+This plugin integrates with Chatbase ([https://www.chatbase.co](https://www.chatbase.co/)) to provide AI-powered chat support directly within the plugin interface. This integration allows plugin users to ask questions and receive automated assistance. The only data collected is the Country(no city and no exact location) and the message itself.
+
+Chatbase [ToS](https://www.chatbase.co/legal/terms).
+
 = I’m stuck. What do I do? =
 
 The ShortPixel team is here to help. <a href="https://shortpixel.com/contact">Contact us</a>!
@@ -473,6 +487,101 @@ Add HTTP basic authentication credentials by defining these constants in wp-conf
 14. Check other optimized images' status - themes or other plugins' images. (Media>Other Media)
 
 == Changelog ==
+
+= 6.4.3 =
+
+❄️ The Snowy Update
+
+Release Date: January 29, 2026
+
+🛡️ Security Fix
+
+* Editor-Level Access Patch: Fixed a potential vulnerability (responsibly reported by the WordFence team) where an authenticated Editor user could access arbitrary files.
+
+🛠️ Fixes & Improvements
+
+* Bulk Restore Display Fix: Resolved an issue where the final step of the bulk restore process wasn't being shown.
+* Bulk Labels Added: Each bulk action (restore, legacy migration, etc.) now shows a clear label for better tracking and transparency.
+* Custom Media Queue Info: Added more detailed status info for Custom Media items in the queue, now similar to what's shown in the Media Library.
+* Respect Image Title Overrides: The AI will no longer overwrite image titles if the "Preserve existing data" option is enabled.
+* No Period on AI Titles: Removed the automatic period added at the end of AI-generated image titles.
+* New Picture Tag Filter: Developers can now hook into a new filter for customizing how next-gen images are delivered via the <picture> tag.
+* Improved CDN Detection: Enhanced logic to detect images declared across multiple lines when replacing with CDN links.
+* Disabled AI Fields Visibility: AI fields that are disabled in settings are now clearly marked in both the Settings preview and the Bulk Processing preview.
+* Bulk Logs Preserved: Logs from bulk processing are now retained even when backups are cleared via the Tools menu.
+* Multisite Settings Hidden: Temporarily hid the multisite settings menu due to related errors - it will return in a future release.
+* Correct Parent Page Context: Ensured that the parent post/page context of an image is properly sent to the AI API for better SEO relevance.
+
+Update now for a more secure, transparent, and intelligent optimization experience! 🚀
+
+= 6.4.2 =
+
+📊 The Optimization Update
+
+Release Date: January 15, 2026
+
+🛠️ Fixes & Improvements
+
+* Media Library Optimization Display: Fixed an issue where optimized images were always shown as "bonus optimization" — the stats now reflect actual results.
+* Bulk UI Improvements: Cleaned up the layout of the bulk processing screen when only a few options are selected, for a more focused experience.
+* Percentage Hidden for Non-Optimization Actions: Removed the optimization percentage display when running bulk operations like restore or data migration (that don't involve actual image optimization).
+* AVIF via .htaccess for WebPs: Added support for AVIF delivery using the .htaccess method for images added directly in the WebP format.
+* AI SEO Preview Fix: Prevented display of incorrect data in the AI SEO Preview section within plugin settings.
+* SmartCrop Percentage Display: Fixed the issue where SmartCrop could show a negative improvement percentage if the cropped image ended up larger in size.
+* JPG to PNG Conversion Fix: Resolved a rare error when JPG files saved as PNG conflicted with the PNG-to-JPG conversion setting.
+* PHP 8.5 Deprecation Fix: Fixed a deprecation warning added in PHP 8.5, thanks to @mondalaci.
+* Text & Typo Corrections: Polished various texts and corrected typos on the Bulk and Settings pages.
+
+Update now for clearer stats, smarter previews, and a smoother optimization experience across the board! 🚀
+
+= 6.4.1 =
+
+🎄 The Christmas Update
+
+Release Date: December 18, 2025
+
+🎁 Fixes & Improvements
+
+* Temporary File Cleanup: Introduced a mechanism to automatically clean up temporary files after optimization, keeping your server tidy.
+* Zero-Byte File Protection: Prevents copying of 0-byte files from the /tmp/ folder in cases of permission errors or low tmp disk space.
+* IIS Compatibility Fix: Resolved a timestamp-related warning on IIS servers using 32-bit PHP environments.
+* Download Timeout Limit: Added a 25-second cap on item downloads to prevent conflicts with PHP's 30-second timeout.
+* Manual Mode Debug Fix: Fixed an issue in the debug menu from the plugin settings when using manual debug mode.
+* Custom CDN Field Fix: Corrected a conflict where the custom CDN field was hidden if the "Premium Add-ons for Elementor" plugin was active.
+* Wording Improvements: Made several small text updates for better clarity throughout the plugin.
+
+Update now and enjoy a smoother, more festive ShortPixel experience! 🎅🚀
+
+= 6.4.0 =
+
+🧠 The Ultimate AI Update
+
+Release Date: November 20, 2025
+
+✨ New Features
+
+* AI Image Upscale (2x, 3x, 4x): Upscale smaller images with high-quality AI upscaling, perfect for retina displays and crisp visuals.
+* AI Background Removal: Instantly remove image backgrounds with one click, great for clean product photos or transparent assets.
+* AI Image Titles: In addition to ALT text, captions, and descriptions, you can now generate smart image titles using AI for better SEO.
+* Date-Based Exclusions: Easily exclude images from processing based on their upload date.
+* Bulk Optimization by Date Interval: Run bulk optimization on a selected date range for precise control over what gets optimized and when.
+
+🔄 Compatibility Updates
+
+* Infinite Uploads Integration: ShortPixel now works seamlessly with the Infinite Uploads plugin.
+* SliceWP Fix: Fixed an error triggered when the REST API of SliceWP was active.
+
+🛠️ Fixes & Improvements
+
+* Bulk UI Redesign: The bulk processing interface has been reworked for a smoother, more intuitive experience.
+* Help Links Fixed: Resolved broken links in help pop-ups throughout the settings.
+* SmartCrop Logic Tweaked: Thumbnails cropped with SmartCrop no longer trigger unnecessary size checks.
+* Notification Scope Limited: Offer-related notifications now only appear on ShortPixel-specific pages like Settings and Bulk.
+* Banner Visibility Control: All banners in the settings can now be hidden using a simple filter, cleaner UI for advanced users.
+* File Conversion Stability: Fixed potential infinite conversion loops when uploading HEIC, TIFF, or BMP files.
+* WP-CLI AI Data Fix: Added checks to prevent regenerating AI image data via WP-CLI when it already exists, saving time and resources.
+
+Update now to unlock powerful new AI features, refined bulk controls, and a cleaner, smarter interface! 🚀
 
 = 6.3.5 =
 
@@ -867,122 +976,6 @@ Release date: November 21, 2024
 * Fix: The comparator in the NextGen Gallery now looks better;
 * Fix: When using WPML, random optimization errors occurred with some images;
 * Language: Many of the plugin strings have been updated or changed and we thank the translation teams for their efforts..
-
-= 5.6.4 =
-Release date: October 9, 2024
-* Fix: A Broken Access Control vulnerability has been fixed (safely disclosed by the PatchStack team - thanks!);
-* Fix: An SQL injection vulnerability has been patched (also safely disclosed by the PatchStack team);
-* Fix: Moved loading of the plugin text domain to the init hook to increase compatibility;
-* Language: 2 new strings added, 0 updated, 0 fuzzed, and 0 deprecated.
-
-= 5.6.3 =
-Release date: July 16, 2024
-* Compat: Integration with Polylang Pro is fixed;
-* Fix: Some bulk actions in the list view of the Media Library did not work;
-* Fix: PHP warning was displayed when an existing Custom Media folder was no longer present on the disk;
-* Language: 0 new strings added, 0 updated, 0 fuzzed, and 0 deprecated.
-
-= 5.6.2 =
-Release date: May 23, 2024
-* Fix: The Cover or Contain setting for resizing was not retained when saving;
-* Language: 0 new strings added, 0 updated, 0 fuzzed, and 0 deprecated.
-
-= 5.6.1 =
-Release date: May 21, 2024
-* Fix: Folders from the uploads folder can now be selected as Custom Media even if the year/month structure is not used;
-* Fix: In certain cases PHP errors were generated when trying to optimize or even upload images;
-* Fix: Some typos caused warnings in some cases;
-* Fix: Fixed a typo regarding the number of seconds in a day (kudos to @JusGu for pointing this out);
-* Fix: Images with a size of 0Kb are no longer processed;
-* Compat: The integration with Formidable Forms now works directly in the Media Library (no need for Custom Media anymore);
-* Language: 5 new strings added, 2 updated, 1 fuzzed, and 2 deprecated.
-
-= 5.6.0 =
-Release date: May 2, 2024
-* New: Added background mode that uses cron jobs to perform optimizations without having to keep the browser open;
-* New: Custom media folders are now automatically checked for new images in the background with cron jobs;
-* New: The bulk actions from the list view of the media library have been moved to JS;
-* New: BMP and TIFF files are automatically converted to JPG;
-* Compat: Added integration for images uploaded via Formidable Forms;
-* Compat: Improved performance of PICTURE tag delivery mode when offload is enabled;
-* Compat: The images generated by the Uncode theme are now automatically optimized;
-* Compat: PNG conversion has been improved to better handle images with alpha channel but without transparent pixels;
-* Compat: Added a filter to disable the PHP basedir constraints check;
-* Compat: Added filter to allow generation of WebP/AVIF even if they are larger than JPG/PNG;
-* Compat: Added new hooks for Regenerate Thumbnails Advanced;
-* Compat: Added notification to enable double WebP extension when WebP delivery is enabled in Litespeed Cache;
-* Compat: Fixed a conflict with the Getty Images plugin (thanks @pintofbeer);
-* Compat: Fixed Photo Engine/WpLr integration when republishing images from Adobe Lightroom;
-* Fix: PDF files are now correctly excluded from processing when the option is disabled in the advanced settings;
-* Fix: Styling corrected when deactivating the plugin;
-* Fix: Added additional checks for silent mode when errors occurred in some cases;
-* Fix: Some PHP warnings were displayed under PHP 8.3;
-* Fix: The warning about Imagify could not be dismissed;
-* Language: 27 new strings added, 6 updated, 0 fuzzed, and 0 deprecated.
-
-= 5.5.5 =
-Release date: February 13, 2024
-* Compat: Added new hooks to be used by the Regenerate Thumbnails Advanced plugin;
-* Compat: Adjusted the settings limitations for the new Unlimited plans;
-* Fix: Added an additional check to prevent database table errors when the plugin is removed;
-* Language: 0 new strings added, 1 updated, 0 fuzzed and 0 deprecated.
-
-= 5.5.4 =
-Release date: January 22, 2024
-* Tweak: The messages displayed when executing WP-CLI "auto" commands have been improved;
-* Tweak: More options and flexibility for the filter used when creating the `.htaccess` rules (for WebP delivery);
-* Tweak: Added a check and mechanism to prevent running out of memory if the bulk process preparation fails due to lack of memory;
-* Tweak: Added back the "Optimize" option in the "Bulk actions" section in the list view of the Media Library;
-* Compat: Added integration with the "Media File Renamer" plugin;
-* Fix: Under PHP 8.1+, a notice was displayed when re-optimizations were performed;
-* Fix: A PHP warning was displayed converting optimization metadata via WP-CLI;
-* Fix: Multiple exclusion checkboxes in the plugin settings can now be selected with the SHIFT key;
-* Fix: Converting optimization metadata without backups could cause the main images to be incorrectly set to unprocessed;
-* Language: 4 new strings added, 0 updated, 0 fuzzed, and 0 deprecated.
-
-= 5.5.3 =
-Release date: January 3, 2024
-* Fix: In some cases, an error was displayed when adding a folder to Custom Media, even if the folder was added correctly;
-* Fix: For WebP files uploaded directly to the Media Library, the plugin could remove the wrong files during certain operations;
-* Fix: Bulk processing of Custom Media could lead to errors in some cases;
-* Fix: A PHP Warning was displayed on the Custom Media page if no items were present;
-* Language: 0 new strings added, 0 updated, 0 fuzzed and 0 deprecated.
-
-= 5.5.2 =
-Release date: November 24, 2023
-* Fix: The excluded thumbnails are no longer checked out when saving the settings;
-* Fix: Adding new exclusions is now fixed;
-* Fix: Updated the wording of exclusions to make them consistent;
-* Fix: An error was displayed in the logs if an image could not be loaded at all;
-* Fix: An error is now displayed when a Custom Media folder cannot be added instead of silently crashing the page;
-* Fix: If WP_CONTENT_DIR does not contain wp-content, adding a Custom Media folder failed;
-* Language: 8 new strings added, 2 updated, 0 fuzzed and 7 deprecated.
-
-= 5.5.1 =
-Release date: November 17, 2023
-* New: Added a filter to change the parameters sent to the API (e.g. for granular resizing);
-* Fix: Some PHP notices were displayed in the logs when no exclusions were set;
-* Fix: when using the Media Library Grid view, a request for a non-existent image resulted in an Ajax error;
-* Fix: Add checks to prevent errors when WebP files cannot be copied to their destination;
-* Tweak: Removed notification about HEIC files;
-* Language: 0 new strings added, 0 updated, 0 fuzzed and 2 deprecated.
-
-= 5.5.0 =
-Release date: November 8, 2023
-* New: The Custom Media folders have been redesigned, more features have been added and everything has been moved to Media -> Custom Media;
-* New: The exclusions have been redesigned to provide a simpler and more flexible mechanism;
-* New: The ability to override exclusions and manually optimize excluded images has been added;
-* New: The ability to mark images as completed (optimized) has been added;
-* New: Added migration of optimization data to WP-CLI;
-* New: Added constant to disable the feedback survey when the plugin is deactivated;
-* Compat: Added proper validation and integration for the Swift AI plugin;
-* Compat: Added filter to suppress cache clearing for various cache plugins (useful for large websites);
-* Fix: If an image has been excluded, it can now be restored from the backup;
-* Fix: Envira and Soliloquy have been added to the list of pages where processing is performed automatically;
-* Fix: Websites with many Custom Media folders and/or NextGen galleries should no longer hang;
-* Fix: Added some checks and validations to avoid `open_basedir` warnings;
-* Fix: Updated wording and banners throughout the plugin;
-* Language: 94 new strings added, 3 updated, 5 fuzzed and 33 deprecated.
 
 = EARLIER VERSIONS =
 * please refer to the <a href="https://github.com/short-pixel-optimizer/shortpixel-image-optimiser/blob/master/changelog.txt" target="_blank">changelog.txt</a> file inside the plugin archive.
