@@ -9,6 +9,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $approx = $this->view->approx;
+
+// Options a multisite network override dictates: every read returns the network
+// value, so they are shown locked and the bulk request does not write them.
+$settings = \wpSPIO()->settings();
+$networkLockedNotice = function ($names) use ($settings) {
+	foreach ((array) $names as $name) {
+		if (true === $settings->isNetworkOverridden($name)) {
+			echo '<p class="network-locked"><em>' . esc_html__('Some of these options are set by the network administrator and cannot be changed on this site.', 'shortpixel-image-optimiser') . '</em></p>';
+			return;
+		}
+	}
+};
 ?>
 
 
@@ -25,10 +37,9 @@ $approx = $this->view->approx;
              <span><img src="<?php echo esc_url(\wpSPIO()->plugin_url('res/img/bulk/loading-hourglass.svg')); ?>" /></span>
              <span>
              <p><?php esc_html_e('Please wait, ShortPixel is checking the images to be processed...','shortpixel-image-optimiser'); ?><br>
-               <span class="number" data-stats-total="total">x</span> <?php esc_html_e('items found', 'shortpixel-image-optimiser'); ?></p>
+               <?php esc_html_e('Items found:', 'shortpixel-image-optimiser'); ?> <span class="number" data-stats-total="total">x</span></p>
            </span>
          </div>
-
 
 				 <div class='loading skip'>
 					<nav>
@@ -36,7 +47,7 @@ $approx = $this->view->approx;
 
 					 </span>
 					 <span>
-	 						 <p><?php _e("Clicking this button will start optimization of the items added to the queue. The remaining items can be processed in a new bulk. After completion, you can start bulk and the system will continue with the unprocessed images.",'shortpixel-image-optimiser'); ?></p>
+	 						 <p><?php _e("Clicking this button will start optimization of the items added to the queue. The remaining items can be processed in a new bulk. After completion, you can start a new bulk and the system will continue with the unprocessed images.",'shortpixel-image-optimiser'); ?></p>
 						</span>
 					</nav>
 				</div>
@@ -91,17 +102,18 @@ $approx = $this->view->approx;
 					<div class='thumbnails optiongroup'>
 						<div class='switch_button'>
 							<label>
-								<input type="checkbox" class="switch" id="thumbnails_checkbox" <?php checked(\wpSPIO()->settings()->processThumbnails); ?>>
+								<input type="checkbox" class="switch" id="thumbnails_checkbox" <?php echo $this->disableLockedAttr('processThumbnails'); ?> <?php checked(\wpSPIO()->settings()->processThumbnails); ?>>
 								<div class="the_switch">&nbsp; </div>
 							</label>
 						</div>
-						<h4><label for="thumbnails_checkbox"><?php esc_html_e('Process Image Thumbnails','shortpixel-image-optimiser'); ?></label></h4>
+						<h4><label for="thumbnails_checkbox"><?php esc_html_e('Optimize thumbnails','shortpixel-image-optimiser'); ?></label></h4>
 						<div class='option'>
 							<label><?php esc_html_e('Thumbnails (estimate)','shortpixel-image-optimiser'); ?></label>
 							 <span class="number" ><?php echo esc_html($approx->media->total) ?> </span>
 						</div>
 
-						<p><?php esc_html_e('It is recommended to process the WordPress thumbnails. These are the small images that are most often used in posts and pages.This option changes the global ShortPixel settings of your site.','shortpixel-image-optimiser'); ?></p>
+						<p><?php esc_html_e('It is recommended to process the WordPress thumbnails. These are the small images that are most often used in posts and pages. This option changes the global ShortPixel settings of your site.','shortpixel-image-optimiser'); ?></p>
+						<?php $networkLockedNotice('processThumbnails'); ?>
 
 					</div>
 				<?php endif; ?>
@@ -112,29 +124,40 @@ $approx = $this->view->approx;
 			 <div class='ai-images optiongroup'>
 				<div class='switch_button'>
 				<label>
-		               <input type="checkbox" class="switch" id="autoai_checkbox" name="autoai_checkbox"
+		               <input type="checkbox" class="switch" id="autoai_checkbox" name="autoai_checkbox" <?php echo $this->disableLockedAttr('autoAIBulk'); ?>
 		                <?php checked(\wpSPIO()->settings()->autoAIBulk); ?>  />
 		               <div class="the_switch">&nbsp; </div>
 	             </label>
 				 <h4><label for="autoai_checkbox">
-					<?php printf(esc_html__('Use ShortPixel AI to generate image SEO data for all Media Library images, according to the %ssettings%s', 'shortpixel-image-optimiser'), '<a href="options-general.php?page=wp-shortpixel-settings&part=ai">', '</a>' ); ?>
-              				<span class='new'><?php _e('New!', 'shortpixel-image-optimiser'); ?></span>
+					<?php printf(esc_html__('Generate image SEO data during Bulk Processing, using the AI Image SEO %ssettings%s', 'shortpixel-image-optimiser'), '<a href="options-general.php?page=wp-shortpixel-settings&part=ai">', '</a>' ); ?>
 				 </label></h4>
 
 				</div>	
 
-				<div class='switch_button indent'>
+				<div class='switch_button indent' id='ai_bulk_options'>
 				<label>
-		               <input type="checkbox" class="switch" id="aipreserve_checkbox" name="aipreserve_checkbox"
+		               <input type="checkbox" class="switch" id="aipreserve_checkbox" name="aipreserve_checkbox" <?php echo $this->disableLockedAttr('aiPreserve'); ?>
 		                <?php checked(\wpSPIO()->settings()->aiPreserve); ?>  />
 		               <div class="the_switch">&nbsp; </div>
 	             </label>
 				 <h4><label for="aipreserve_checkbox">
-					<?php printf(esc_html__('Prevent overriding any of the existing data with the one generated by AI', 'shortpixel-image-optimiser'), '<a href="options-general.php?page=wp-shortpixel-settings&part=ai">', '</a>' ); ?>
-              				<span class='new'><?php _e('New!', 'shortpixel-image-optimiser'); ?></span>
+					<?php esc_html_e('Keep existing image SEO data', 'shortpixel-image-optimiser'); ?>
 				 </label></h4>
+				 <p><?php esc_html_e('On: AI fills only empty fields.', 'shortpixel-image-optimiser'); ?><br>
+				 <?php esc_html_e('Off: AI replaces existing text.', 'shortpixel-image-optimiser'); ?><br>
+				 <?php esc_html_e('Filenames are not affected by this option.', 'shortpixel-image-optimiser'); ?></p>
 
+				 <div class='ai_content_replace_inline'>
+					<label for="ai_content_replace_select"><?php esc_html_e('Alt text in existing posts and pages:', 'shortpixel-image-optimiser'); ?></label>
+					<select id="ai_content_replace_select" name="ai_content_replace_select" <?php echo $this->disableLockedAttr('ai_content_replace'); ?>>
+						<option value="none" <?php selected(\wpSPIO()->settings()->ai_content_replace, 'none'); ?>><?php esc_html_e("Don't change posts and pages", 'shortpixel-image-optimiser'); ?></option>
+						<option value="missing" <?php selected(\wpSPIO()->settings()->ai_content_replace, 'missing'); ?>><?php esc_html_e("Add alt text only where it's missing (recommended)", 'shortpixel-image-optimiser'); ?></option>
+						<option value="overwrite" <?php selected(\wpSPIO()->settings()->ai_content_replace, 'overwrite'); ?>><?php esc_html_e('Replace existing alt text', 'shortpixel-image-optimiser'); ?></option>
+					</select>
+				 </div>
 				</div>	
+				<p><?php esc_html_e('These AI options change the global ShortPixel settings of your site.', 'shortpixel-image-optimiser'); ?></p>
+				<?php $networkLockedNotice(['autoAIBulk', 'aiPreserve', 'ai_content_replace']); ?>
 
 			 </div>
 
@@ -179,7 +202,7 @@ $approx = $this->view->approx;
 
 				<label for="advanced-settings" class='advanced-label'>     
 					<span class='collap-arrow'><?php echo UIHelper::getIcon('res/images/icon/chevron.svg'); ?></span> 
-					<span class='title'><?php esc_html_e('Advanced Settings', 'shortpixel_image_optimizer'); ?></span>
+					<span class='title'><?php esc_html_e('Advanced Settings', 'shortpixel-image-optimiser'); ?></span>
 					<hr>
 				</label>
 
@@ -188,11 +211,12 @@ $approx = $this->view->approx;
 				<div class="option-block selection-settings">
 					 <h2><?php esc_html_e('Options','shortpixel-image-optimiser') ?>: </h2>
 						 <p><?php esc_html_e('Enable these options if you also want to create WebP/AVIF files. These options change the global ShortPixel settings of your site.','shortpixel-image-optimiser'); ?></p>
+						 <?php $networkLockedNotice(['createWebp', 'createAvif', 'doBackgroundProcess']); ?>
 		         <div class='optiongroup'  >
 		           <div class='switch_button'>
 
 		             <label>
-		               <input type="checkbox" class="switch" id="webp_checkbox" name="webp_checkbox"
+		               <input type="checkbox" class="switch" id="webp_checkbox" name="webp_checkbox" <?php echo $this->disableLockedAttr('createWebp'); ?>
 		                <?php checked(\wpSPIO()->settings()->createWebp); ?>  />
 		               <div class="the_switch">&nbsp; </div>
 		             </label>
@@ -208,7 +232,7 @@ $approx = $this->view->approx;
 					 <?php
 					 $avifEnabled = $this->access()->isFeatureAvailable('avif');
 					 $createAvifChecked = (\wpSPIO()->settings()->createAvif == 1 && $avifEnabled === true) ? true : false;
-					 $disabled = ($avifEnabled === false) ? 'disabled' : '';
+					 $disabled = ($avifEnabled === false) ? 'disabled' : $this->disableLockedAttr('createAvif');
 					 ?>
 
 
@@ -227,7 +251,7 @@ $approx = $this->view->approx;
 				<div class="option"><?php esc_html_e('The total number of AVIF images will be calculated in the next step.','shortpixel-image-optimiser'); ?></div>
 		     </div>
 			<?php else : ?>
-				<div class="option warning"><?php printf(esc_html__('The creation of AVIF files is not possible with this license type. %s Read more %s ','shortpixel-image-optimiser'), '<a href="https://shortpixel.com/knowledge-base/article/how-does-the-unlimited-plan-work/" target="_blank">', '</a>'); ?>
+				<div class="option warning"><?php printf(esc_html__('The creation of AVIF files is not possible with this license type. %s Read more %s ','shortpixel-image-optimiser'), '<a href="https://shortpixel.com/knowledge-base/article/how-does-the-unlimited-plan-work/?utm_source=plugin&utm_medium=spio&utm_campaign=plugin_bulk" target="_blank">', '</a>'); ?>
 				</div>
 			<?php endif;  ?>
 
@@ -235,7 +259,7 @@ $approx = $this->view->approx;
           <div class='switch_button'>
 
             <label>
-              <input type="checkbox" class="switch" id="background_checkbox" name="background_checkbox"
+              <input type="checkbox" class="switch" id="background_checkbox" name="background_checkbox" <?php echo $this->disableLockedAttr('doBackgroundProcess'); ?>
                <?php checked(\wpSPIO()->settings()->doBackgroundProcess); ?>  data-action="ChangeBackgroundProcessSettingEvent" data-event="change"/>
               <div class="the_switch">&nbsp; </div>
             </label>
@@ -245,12 +269,12 @@ $approx = $this->view->approx;
 
             <?php printf(esc_html__('Background Mode' ,'shortpixel-image-optimiser') ); ?>
           </label></h4>
-            <?php $link = 'https://shortpixel.com/knowledge-base/article/background-processing-using-cron-jobs-in-shortpixel-image-optimizer/'; ?>
+            <?php $link = 'https://shortpixel.com/knowledge-base/article/background-processing-using-cron-jobs-in-shortpixel-image-optimizer/?utm_source=plugin&utm_medium=spio&utm_campaign=plugin_bulk'; ?>
          <div class="option"><?php printf(esc_html__('Utilize this feature to optimize images without the need to keep a browser window open. Please be aware that on websites with low traffic or shared hosting, this method of optimization might be considerably slower. If you observe a significant increase in server resource usage or processing time, consider switching to browser-based optimization. %sRead more%s.','shortpixel-image-optimiser'), '<strong><a href="' . esc_attr($link) . '" target="_blank">', '</a></strong>'); ?>
          </div>
          <div class='option warning
          <?php echo (\wpSPIO()->settings()->doBackgroundProcess) ? '' : 'hidden' ?>'>
-         <p><?php _e('I understand that background optimization may pause if there are no visitors on the website.', 'shortpixel-image-optimiser'); ?></p></div>
+         <p><?php _e('Background optimization may pause when your website has no visitors.', 'shortpixel-image-optimiser'); ?></p></div>
 
        </div>
 

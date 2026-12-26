@@ -13,6 +13,12 @@ class ADBC_Tables {
 
 	private const TIME_TO_REFRESH_TO_REPAIR_TRANSIENT = 3600; // 1 hour in seconds
 
+	// Transient key for InnoDB conversion lock. Value: [ table_name => lock_timestamp, ... ]
+	private const INNODB_LOCK_TRANSIENT = 'adbc_plugin_innodb_conversion_lock';
+
+	// Per-table lock duration in seconds. Determined by each table's timestamp
+	private const INNODB_LOCK_DURATION = 900; // 15 minutes
+
 	/**
 	 * Get the tables list for the endpoint.
 	 *
@@ -29,6 +35,8 @@ class ADBC_Tables {
 		$total_tables = 0;
 
 		$scan_counter = new ADBC_Scan_Counter();
+
+		$total_database_size = (float) ADBC_Database::get_database_size_sql( false );
 
 		$startRecord = ( $filters['current_page'] - 1 ) * $filters['items_per_page'];
 		$endRecord = $startRecord + $filters['items_per_page'];
@@ -75,9 +83,13 @@ class ADBC_Tables {
 				// Only process the current batch if it's within the desired page range
 				if ( $currentRecord >= $startRecord && $currentRecord < $endRecord ) {
 
-					$tables_list[] = [ 
+					$size_percent = $total_database_size > 0
+						? round( ( $table_data->size / $total_database_size ) * 100, 2 )
+						: 0;
+
+					$tables_list[] = [
 						// This id is used to identify the table in the frontend and take actions on it
-						'composite_id' => [ 
+						'composite_id' => [
 							'items_type' => 'tables',
 							'name' => $table_name,
 						],
@@ -86,6 +98,7 @@ class ADBC_Tables {
 						'prefix' => $table_data->prefix,
 						'name_without_prefix' => $table_data->table_name_without_prefix,
 						'size' => $table_data->size,
+						'size_percent' => $size_percent,
 						'rows' => $table_data->rows,
 						'overhead' => ADBC_Common_Utils::format_bytes( $table_data->overhead ),
 						'raw_overhead' => $table_data->overhead,
@@ -112,7 +125,7 @@ class ADBC_Tables {
 		// Calculate total number of pages to verify that the current page sent by the user is within the range
 		$total_real_pages = max( 1, ceil( $total_tables / $filters['items_per_page'] ) );
 
-		return ADBC_Rest::success( "", [ 
+		return ADBC_Rest::success( "", [
 			'items' => $tables_list,
 			'total_items' => $total_tables,
 			'real_current_page' => min( $filters['current_page'], $total_real_pages ),
@@ -137,7 +150,7 @@ class ADBC_Tables {
 		/* ──────────────────────────────────────────────────────────────
 		 * Build a safe ORDER BY clause
 		 * ─────────────────────────────────────────────────────────────*/
-		$allowed_columns = [ 
+		$allowed_columns = [
 			'table_name' => '`table_name`',
 			'size' => '`size`',
 			'rows' => '`rows`',
@@ -153,7 +166,7 @@ class ADBC_Tables {
 			$prefix_list = ADBC_Sites::instance()->get_all_prefixes(); // [ prefix => site_id ]
 
 			// Ensure longest-prefix-first matching to handle nested/similar prefixes accurately
-			uksort( $prefix_list, function ($a, $b) {
+			uksort( $prefix_list, function ( $a, $b ) {
 				$lenA = strlen( (string) $a );
 				$lenB = strlen( (string) $b );
 				if ( $lenA === $lenB )
@@ -304,7 +317,7 @@ class ADBC_Tables {
 		// Prepare the table name without prefix
 		$table_name_without_prefix = $found_prefix ? substr( $table_name, strlen( $found_prefix ) ) : $table_name;
 
-		return [ 
+		return [
 			'prefix' => $found_prefix,
 			'site_id' => $table_site_id,
 			'table_name_without_prefix' => $table_name_without_prefix
@@ -473,29 +486,23 @@ class ADBC_Tables {
 	 * @return array The list of tables that were not optimized.
 	 */
 	public static function optimize_tables( $tables_names ) {
-
-		global $wpdb;
-		$not_optimized = [];
-
-		// Loop through the list of tables and optimize them
-		foreach ( $tables_names as $table_name ) {
-
-			$result = $wpdb->get_results( "OPTIMIZE TABLE `{$table_name}`" );
-
-			// Check if the table is optimized successfully.
-			foreach ( $result as $row ) {
-				if ( $row->Msg_type == 'status' ) {
-					if ( strtolower( $row->Msg_text ) == 'table is already up to date' || strtolower( $row->Msg_text ) == 'ok' ) {
-						$wpdb->query( "ANALYZE TABLE `{$table_name}`" ); // Analyze the table to update the table data
-					} else {
-						$not_optimized[] = $table_name; // If the query failed, add the table name to the not optimized list
+		return ADBC_Change_Log::run( 'optimize_tables', [ 'tables' => $tables_names ], function () use ($tables_names) {
+			global $wpdb;
+			$failed = [];
+			foreach ( $tables_names as $table_name ) {
+				$rows = ADBC_Change_Log::query( $wpdb->prepare( 'OPTIMIZE TABLE %i', $table_name ), true );
+				$ok = false;
+				foreach ( $rows ?: [] as $row ) {
+					if ( 'status' === strtolower( $row->Msg_type ) && in_array( strtolower( $row->Msg_text ), [ 'ok', 'table is already up to date' ], true ) ) {
+						$ok = true;
 					}
 				}
+				if ( ! $ok || $wpdb->last_error || false === ADBC_Change_Log::query( $wpdb->prepare( 'ANALYZE TABLE %i', $table_name ) ) ) {
+					$failed[] = $table_name;
+				}
 			}
-
-		}
-
-		return $not_optimized;
+			return $failed;
+		}, [ 'method' => 'sql', 'failures' => true ] );
 	}
 
 	/**
@@ -505,23 +512,25 @@ class ADBC_Tables {
 	 * @return array The list of tables that were not deleted.
 	 */
 	public static function delete_tables( $tables_names ) {
+		return ADBC_Change_Log::run( 'delete_tables', [ 'tables' => $tables_names ], function () use ($tables_names) {
 
-		global $wpdb;
-		$not_deleted = [];
+			global $wpdb;
+			$not_deleted = [];
 
-		// Loop through the selected tables and delete them
-		foreach ( $tables_names as $table_name ) {
+			// Loop through the selected tables and delete them
+			foreach ( $tables_names as $table_name ) {
 
-			$deleted = $wpdb->query( "DROP TABLE `{$table_name}`" );
+				$deleted = ADBC_Change_Log::query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table_name ) );
 
-			if ( ! $deleted )
-				$not_deleted[] = $table_name; // If the query failed, add the table name to the not deleted list
-		}
+				if ( false === $deleted )
+					$not_deleted[] = $table_name; // If the query failed, add the table name to the not deleted list
+			}
 
-		// Delete the transient to force refresh the count of the tables to repair
-		delete_transient( 'adbc_plugin_tables_to_repair' );
+			// Delete the transient to force refresh the count of the tables to repair
+			delete_transient( 'adbc_plugin_tables_to_repair' );
 
-		return $not_deleted;
+			return $not_deleted;
+		}, [ 'method' => 'sql', 'failures' => true ] );
 	}
 
 	/**
@@ -531,23 +540,25 @@ class ADBC_Tables {
 	 * @return array The list of tables that were not emptied.
 	 */
 	public static function empty_tables( $tables_names ) {
+		return ADBC_Change_Log::run( 'empty_tables', [ 'tables' => $tables_names ], function () use ($tables_names) {
 
-		global $wpdb;
-		$not_processed = [];
+			global $wpdb;
+			$not_processed = [];
 
-		// Loop through the selected tables and optimize them
-		foreach ( $tables_names as $table_name ) {
+			// Loop through the selected tables and optimize them
+			foreach ( $tables_names as $table_name ) {
 
-			$emptied = $wpdb->query( "TRUNCATE TABLE `{$table_name}`" );
+				$emptied = ADBC_Change_Log::query( $wpdb->prepare( 'TRUNCATE TABLE %i', $table_name ) );
 
-			if ( $emptied ) {
-				$wpdb->query( "ANALYZE TABLE `{$table_name}`" ); // If the query succeeded, analyze the table to update the table data
-			} else {
-				$not_processed[] = $table_name; // If the query failed, add the table name to the not processed list
+				if ( false !== $emptied ) {
+					ADBC_Change_Log::query( $wpdb->prepare( 'ANALYZE TABLE %i', $table_name ) ); // If the query succeeded, analyze the table to update the table data
+				} else {
+					$not_processed[] = $table_name; // If the query failed, add the table name to the not processed list
+				}
 			}
-		}
 
-		return $not_processed;
+			return $not_processed;
+		}, [ 'method' => 'sql', 'failures' => true ] );
 	}
 
 	/**
@@ -557,30 +568,48 @@ class ADBC_Tables {
 	 * @return array The list of tables that were not repaired.
 	 */
 	public static function repair_tables( $tables_names ) {
-
-		global $wpdb;
-		$not_repaired = [];
-
-		// Loop through the selected tables and repair them
-		foreach ( $tables_names as $table_name ) {
-
-			$result = $wpdb->get_results( "REPAIR TABLE `{$table_name}`" );
-
-			// Check if the table is repaired successfully
-			foreach ( $result as $row ) {
-				if ( strtolower( $row->Msg_type ) == 'error' && stripos( $row->Msg_text, 'corrupt' ) !== false ) {
-					$not_repaired[] = $table_name; // If the query failed, add the table name to the not repaired list
-					break; // Break the loop if an error is found
-				} else {
-					$wpdb->query( "ANALYZE TABLE `{$table_name}`" ); // If the query succeeded, analyze the table to update the table data
+		return ADBC_Change_Log::run( 'repair_tables', [ 'tables' => $tables_names ], function () use ($tables_names) {
+			global $wpdb;
+			$failed = [];
+			foreach ( $tables_names as $table_name ) {
+				$rows = ADBC_Change_Log::query( $wpdb->prepare( 'REPAIR TABLE %i', $table_name ), true );
+				$ok = false;
+				foreach ( $rows ?: [] as $row ) {
+					if ( 'status' === strtolower( $row->Msg_type ) && 'ok' === strtolower( $row->Msg_text ) ) {
+						$ok = true;
+					}
+				}
+				if ( ! $ok || $wpdb->last_error || false === ADBC_Change_Log::query( $wpdb->prepare( 'ANALYZE TABLE %i', $table_name ) ) ) {
+					$failed[] = $table_name;
 				}
 			}
-		}
+			delete_transient( 'adbc_plugin_tables_to_repair' );
+			return $failed;
+		}, [ 'method' => 'sql', 'failures' => true ] );
+	}
 
-		// Delete the transient to force refresh the count of the tables to repair
-		delete_transient( 'adbc_plugin_tables_to_repair' );
+	/**
+	 * Refresh counts for the list of the provided tables by running ANALYZE.
+	 *
+	 * @param array $tables_names The list of tables names to analyze.
+	 * @return array The list of tables for which the counts could not be refreshed.
+	 */
+	public static function refresh_tables_counts( $tables_names ) {
+		return ADBC_Change_Log::run( 'refresh_tables_counts', [ 'tables' => $tables_names ], function () use ($tables_names) {
 
-		return $not_repaired;
+			global $wpdb;
+			$not_processed = [];
+
+			foreach ( $tables_names as $table_name ) {
+
+				$analyzed = ADBC_Change_Log::query( $wpdb->prepare( 'ANALYZE TABLE %i', $table_name ) );
+
+				if ( ! $analyzed )
+					$not_processed[] = $table_name;
+			}
+
+			return $not_processed;
+		}, [ 'method' => 'sql', 'failures' => true ] );
 	}
 
 	/**
@@ -644,7 +673,7 @@ class ADBC_Tables {
 		$formatted_results = [];
 
 		foreach ( $results as $row ) {
-			$formatted_results[ $row['table_name'] ] = [ 
+			$formatted_results[ $row['table_name'] ] = [
 				's' => (float) $row['size'],
 				'r' => (int) $row['total_rows'],
 				'c' => (int) $row['total_columns']
@@ -668,7 +697,7 @@ class ADBC_Tables {
 		$tables = $wpdb->get_col( "SHOW TABLES" );
 
 		foreach ( $tables as $table ) {
-			$wpdb->query( "ANALYZE TABLE `$table`" );
+			ADBC_Change_Log::query( "ANALYZE TABLE `$table`" );
 		}
 
 	}
@@ -720,6 +749,43 @@ class ADBC_Tables {
 	}
 
 	/**
+	 * Check if the MySQL server supports the InnoDB storage engine.
+	 *
+	 * @return bool True if InnoDB is supported, false otherwise.
+	 */
+	public static function is_innodb_supported() {
+
+		global $wpdb;
+
+		$engines = $wpdb->get_results( "SHOW ENGINES", OBJECT );
+
+		if ( ! is_array( $engines ) || empty( $engines ) )
+			return false;
+
+		foreach ( $engines as $engine ) {
+
+			if ( ! isset( $engine->Engine ) )
+				continue;
+
+			if ( strcasecmp( $engine->Engine, 'InnoDB' ) !== 0 )
+				continue;
+
+			// Some MySQL/MariaDB versions expose Support as a property indicating availability.
+			if ( isset( $engine->Support ) ) {
+				$support = strtoupper( (string) $engine->Support );
+				if ( in_array( $support, [ 'YES', 'DEFAULT' ], true ) )
+					return true;
+			} else {
+				// If Support column is missing, be conservative and assume it's available.
+				return true;
+			}
+		}
+
+		return false;
+
+	}
+
+	/**
 	 * Check if the actionscheduler table exists.
 	 * 
 	 * @param string $table_type The type of the Actions Scheduler table to check for ('actions', 'logs'...)
@@ -761,9 +827,14 @@ class ADBC_Tables {
 	 */
 	public static function is_table_exists( $table_name ) {
 		global $wpdb;
+
 		$exists = (bool) $wpdb->get_var(
-			$wpdb->prepare( 'SHOW TABLES LIKE %s', $table_name )
+			$wpdb->prepare(
+				"SHOW TABLES LIKE %s",
+				$wpdb->esc_like( $table_name )
+			)
 		);
+
 		return $exists;
 	}
 
@@ -821,5 +892,310 @@ class ADBC_Tables {
 	public static function count_total_tables_to_repair() {
 		return self::get_tables_to_repair()[0];
 	}
+
+	/**
+	 * Get the list of column names for a given table.
+	 *
+	 * @param string $table_name The table name.
+	 * @return array List of column names (strings).
+	 */
+	public static function get_table_columns( $table_name ) {
+
+		global $wpdb;
+
+		// Existing identifiers can contain backticks; existence is not SQL escaping.
+		$results = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $table_name ), 0 );
+
+		if ( ! is_array( $results ) ) {
+			return [];
+		}
+
+		return array_map( 'strval', $results );
+	}
+
+	/**
+	 * Get the rows of a table.
+	 *
+	 * @param string $table_name The table name.
+	 * @param array $filters The filters.
+	 * @return array The rows of the table.
+	 */
+	public static function get_table_rows( $table_name, $filters ) {
+
+		global $wpdb;
+
+		// All filters are already validated, casted and defaulted at the endpoint level.
+		$current_page = $filters['current_page'];
+		$items_per_page = $filters['items_per_page'];
+		$sort_by = $filters['sort_by'];
+		$sort_order = 'DESC' === $filters['sort_order'] ? 'DESC' : 'ASC';
+
+		// Validate sort_by against real columns of the table. If invalid, do not sort.
+		$columns = self::get_table_columns( $table_name );
+		$order_by_sql = '';
+		$query_args = [ $table_name ];
+
+		if ( in_array( $sort_by, $columns, true ) ) {
+			$order_by_sql = "ORDER BY %i {$sort_order}";
+			$query_args[] = $sort_by;
+		}
+
+		// Total items for this table (no additional filters for now).
+		$total_items = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table_name ) );
+
+		$offset = ( $current_page - 1 ) * $items_per_page;
+		$query_args[] = $items_per_page;
+		$query_args[] = $offset;
+
+		// Fetch the requested page of rows.
+		$query = $wpdb->prepare(
+			"SELECT * FROM %i {$order_by_sql} LIMIT %d OFFSET %d",
+			...$query_args
+		);
+
+		$rows = $wpdb->get_results( $query, ARRAY_A );
+
+		// Follow the same "real current page" logic used elsewhere.
+		$total_real_pages = $items_per_page > 0
+			? max( 1, (int) ceil( $total_items / $items_per_page ) )
+			: 1;
+
+		return [
+			'items' => is_array( $rows ) ? $rows : [],
+			'total_items' => $total_items,
+			'real_current_page' => min( $current_page, $total_real_pages ),
+		];
+
+	}
+
+	/**
+	 * Get the structure of a table.
+	 *
+	 * @param string $table_name The table name.
+	 * @return array The structure of the table.
+	 */
+	public static function get_table_structure( $table_name ) {
+
+		global $wpdb;
+
+		// 1) Columns
+		$columns = $wpdb->get_results( $wpdb->prepare( 'SHOW FULL COLUMNS FROM %i', $table_name ), ARRAY_A );
+
+		// 2) Indexes (PRIMARY, UNIQUE, INDEX, FULLTEXT, etc.)
+		$indexes = $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i', $table_name ), ARRAY_A );
+
+		// 3) Table status (engine, collation, auto_increment, row_format, comment, etc.)
+		$status = $wpdb->get_row(
+			$wpdb->prepare(
+				"SHOW TABLE STATUS WHERE `Name` = %s",
+				$table_name
+			),
+			ARRAY_A
+		);
+
+		// 4) CREATE TABLE statement (full DDL)
+		$create_row = $wpdb->get_row( $wpdb->prepare( 'SHOW CREATE TABLE %i', $table_name ), ARRAY_A );
+		$create_sql = '';
+		if ( is_array( $create_row ) ) {
+			// Key is usually 'Create Table', but fall back defensively.
+			if ( isset( $create_row['Create Table'] ) ) {
+				$create_sql = $create_row['Create Table'];
+			} else {
+				$values = array_values( $create_row );
+				$create_sql = isset( $values[1] ) ? $values[1] : '';
+			}
+		}
+
+		return [
+			'columns' => is_array( $columns ) ? $columns : [],
+			'indexes' => is_array( $indexes ) ? $indexes : [],
+			'table_status' => is_array( $status ) ? $status : [],
+			'create_statement' => $create_sql,
+		];
+
+	}
+
+	/**
+	 * Check if a table is corrupted.
+	 *
+	 * @param string $table_name The table name.
+	 * 
+	 * @return bool True if the table is corrupted, false otherwise.
+	 */
+	public static function is_table_corrupted( $table_name ) {
+		$corrupted_tables = self::get_tables_to_repair()[1];
+		return in_array( $table_name, $corrupted_tables, true );
+	}
+
+	/******************************************************
+	 * Start of InnoDB conversion locking functions
+	 ******************************************************/
+
+	/**
+	 * Convert the provided tables to InnoDB, with per-table locking.
+	 *
+	 * For each table the method:
+	 *  1. Checks if already InnoDB → removes from lock if present, counts as success.
+	 *  2. Checks if locked by another process (timestamp-based) → skips.
+	 *  3. Locks the table, runs ALTER TABLE, unlocks on completion.
+	 *     If the script dies during ALTER TABLE the lock expires based on its timestamp.
+	 *
+	 * @param array $tables_names The list of table names to convert.
+	 * 
+	 * @return array { 'not_converted': string[], 'skipped_locked': int }
+	 */
+	public static function convert_tables_to_innodb( $tables_names ) {
+		return ADBC_Change_Log::run( 'convert_tables_to_innodb', [ 'tables' => $tables_names ], function () use ($tables_names) {
+
+			global $wpdb;
+			$not_converted = [];
+			$skipped_locked = 0;
+
+			foreach ( $tables_names as $table_name ) {
+
+				if ( self::is_table_innodb( $table_name ) ) {
+					self::unlock_table_conversion( $table_name );
+					continue;
+				}
+
+				if ( self::is_table_conversion_locked( $table_name ) ) {
+					$skipped_locked++;
+					continue;
+				}
+
+				self::lock_table_conversion( $table_name );
+
+				if ( self::is_table_corrupted( $table_name ) ) {
+					$not_converted[] = $table_name;
+					continue;
+				}
+
+				$converted = ADBC_Change_Log::query( $wpdb->prepare( 'ALTER TABLE %i ENGINE=InnoDB', $table_name ) );
+
+				if ( $converted ) {
+					ADBC_Change_Log::query( $wpdb->prepare( 'ANALYZE TABLE %i', $table_name ) );
+				} else {
+					$not_converted[] = $table_name;
+				}
+
+				self::unlock_table_conversion( $table_name );
+
+			}
+
+			return [
+				'not_converted' => $not_converted,
+				'skipped_locked' => $skipped_locked,
+			];
+		}, [ 'method' => 'sql', 'failures' => true ] );
+	}
+
+	/**
+	 * Read the lock data from the transient.
+	 *
+	 * @return array Associative array of table_name => lock_timestamp.
+	 */
+	private static function get_lock_data() {
+		$lock = get_transient( self::INNODB_LOCK_TRANSIENT );
+		return is_array( $lock ) ? $lock : [];
+	}
+
+	/**
+	 * Persist the lock data. Prunes expired entries before saving.
+	 * Deletes the transient entirely when no active entries remain.
+	 *
+	 * @param array $lock Associative array of table_name => lock_timestamp.
+	 * 
+	 * @return void
+	 */
+	private static function save_lock_data( $lock ) {
+
+		$now = time();
+
+		foreach ( array_keys( $lock ) as $table ) {
+			if ( ( $now - (int) $lock[ $table ] ) >= self::INNODB_LOCK_DURATION )
+				unset( $lock[ $table ] );
+		}
+
+		if ( empty( $lock ) ) {
+			delete_transient( self::INNODB_LOCK_TRANSIENT );
+		} else {
+			set_transient( self::INNODB_LOCK_TRANSIENT, $lock, self::INNODB_LOCK_DURATION );
+		}
+	}
+
+	/**
+	 * Check whether a table is currently locked for InnoDB conversion based on its timestamp.
+	 *
+	 * @param string $table_name Table name.
+	 * 
+	 * @return bool True if the table is locked (timestamp within INNODB_LOCK_DURATION).
+	 */
+	private static function is_table_conversion_locked( $table_name ) {
+
+		$lock = self::get_lock_data();
+
+		if ( ! isset( $lock[ $table_name ] ) )
+			return false;
+
+		return ( time() - (int) $lock[ $table_name ] ) < self::INNODB_LOCK_DURATION;
+	}
+
+	/**
+	 * Acquire a conversion lock for a single table (timestamp = now).
+	 *
+	 * @param string $table_name Table name.
+	 * 
+	 * @return void
+	 */
+	private static function lock_table_conversion( $table_name ) {
+
+		$lock = self::get_lock_data();
+		$lock[ $table_name ] = time();
+		self::save_lock_data( $lock );
+	}
+
+	/**
+	 * Release the conversion lock for a single table.
+	 *
+	 * @param string $table_name Table name.
+	 * 
+	 * @return void
+	 */
+	private static function unlock_table_conversion( $table_name ) {
+
+		$lock = self::get_lock_data();
+
+		if ( ! isset( $lock[ $table_name ] ) )
+			return;
+
+		unset( $lock[ $table_name ] );
+		self::save_lock_data( $lock );
+	}
+
+	/**
+	 * Check whether the given table is already using the InnoDB engine.
+	 *
+	 * @param string $table_name Table name.
+	 * 
+	 * @return bool True if the table engine is InnoDB, false otherwise.
+	 */
+	private static function is_table_innodb( $table_name ) {
+
+		global $wpdb;
+
+		$engine = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT `ENGINE` FROM `information_schema`.`TABLES` WHERE `TABLE_SCHEMA` = %s AND `TABLE_NAME` = %s",
+				DB_NAME,
+				$table_name
+			)
+		);
+
+		return strtoupper( (string) $engine ) === 'INNODB';
+	}
+
+	/******************************************************
+	 * End of InnoDB conversion locking functions
+	 ******************************************************/
 
 }

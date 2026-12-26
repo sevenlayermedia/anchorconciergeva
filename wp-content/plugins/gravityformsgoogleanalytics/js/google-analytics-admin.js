@@ -87,6 +87,13 @@
 				// Set l18n.
 				var $save_button = $form.find( '#gform-settings-save' );
 				var $mode = $form.find( '[name="_gform_setting_mode"]:checked').val();
+
+				// Validate that a connection type was selected.
+				if ( ! $mode ) {
+					display_error( google_analytics_admin_strings.mode_required );
+					return;
+				}
+
 				$save_button.prop( 'value', google_analytics_admin_strings.redirect ).prop( 'disabled', 'disabled' );
 
 				// Get nonce.
@@ -206,6 +213,9 @@
 						gtm_container    : $form.find( '#gtm_container_id' ).val(),
 						gtm_workspace_id : $form.find( '#gtm_workspace_id' ).val(),
 						nonce            : $form.find( 'input[name="gfganonce"]' ).val(),
+						ga               : $form.find( 'input[name="_gform_setting_ga"]:checked' ).val(),
+						install_gtm      : $form.find('input[name="_gform_setting_install_gtm"]:checked').val(),
+						ua_tracker       : $form.find('input[name="_gform_setting_ua_tracker"]').val(),
 					},
 					function( response ) {
 						if ( false === response.success ) {

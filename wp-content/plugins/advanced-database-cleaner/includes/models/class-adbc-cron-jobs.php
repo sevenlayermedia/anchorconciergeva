@@ -137,9 +137,9 @@ class ADBC_Cron_Jobs {
 				// Only process the current batch if it's within the desired page range
 				if ( $currentRecord >= $startRecord && $currentRecord < $endRecord ) {
 
-					$cron_jobs_list[] = [ 
+					$cron_jobs_list[] = [
 						// This id is used to identify the cron job in the frontend and take actions on it
-						'composite_id' => [ 
+						'composite_id' => [
 							'items_type' => 'cron_jobs',
 							'site_id' => (int) $cron_job->site_id,
 							'timestamp' => (int) $cron_job->timestamp,
@@ -156,6 +156,7 @@ class ADBC_Cron_Jobs {
 						'site_id' => $cron_job->site_id,
 						'has_action' => $cron_job->has_action ? 'yes' : 'no',
 						'action' => $cron_job->action,
+						'action_file' => $cron_job->action_file,
 						'belongs_to' => $cron_job->belongs_to,
 						'known_plugins' => $cron_job->known_plugins,
 						'known_themes' => $cron_job->known_themes,
@@ -177,7 +178,7 @@ class ADBC_Cron_Jobs {
 		// Calculate total number of pages to verify that the current page sent by the user is within the range
 		$total_real_pages = max( 1, ceil( $total_cron_jobs / $filters['items_per_page'] ) );
 
-		return ADBC_Rest::success( "", [ 
+		return ADBC_Rest::success( "", [
 			'items' => $cron_jobs_list,
 			'total_items' => $total_cron_jobs,
 			'real_current_page' => min( $filters['current_page'], $total_real_pages ),
@@ -226,7 +227,7 @@ class ADBC_Cron_Jobs {
 						}
 
 						// Create a cron job object
-						$cron_job = (object) [ 
+						$cron_job = (object) [
 							'name' => $hook,
 							'hook_name' => $hook,
 							'args' => $event['args'],
@@ -236,7 +237,8 @@ class ADBC_Cron_Jobs {
 							'interval' => ! empty( $event['interval'] ) ? $event['interval'] : 'N/A',
 							'site_id' => $site['id'],
 							'has_action' => has_action( $hook ) !== false,
-							'action' => self::get_hook_action_label( $hook )
+							'action' => self::get_hook_action_info( $hook )['action'],
+							'action_file' => self::get_hook_action_info( $hook )['action_file'],
 						];
 
 						// Apply filters
@@ -331,33 +333,45 @@ class ADBC_Cron_Jobs {
 	}
 
 	/**
-	 * Get a human-readable action label (callback name) for a given cron hook.
-	 * Returns the first registered callback name, or empty string if none.
+	 * Get the action label and source file for the first callback registered on a hook.
 	 *
 	 * @param string $hook Hook name.
-	 * @return string Callback label or empty string.
+	 * @return array { action: string, action_file: string }
 	 */
-	private static function get_hook_action_label( $hook ) {
+	private static function get_hook_action_info( $hook ) {
 
 		global $wp_filter;
 
+		$result = [ 'action' => '', 'action_file' => '' ];
+
 		if ( empty( $hook ) || ! isset( $wp_filter[ $hook ] ) )
-			return '';
+			return $result;
 
 		$hook_obj = $wp_filter[ $hook ];
 		if ( ! is_object( $hook_obj ) || empty( $hook_obj->callbacks ) )
-			return '';
+			return $result;
 
+		// Find the first registered callback
+		$callback = null;
 		foreach ( $hook_obj->callbacks as $priority => $callbacks ) {
 			if ( empty( $callbacks ) )
 				continue;
 			foreach ( $callbacks as $cb ) {
-				if ( isset( $cb['function'] ) )
-					return self::callback_to_string( $cb['function'] );
+				if ( isset( $cb['function'] ) ) {
+					$callback = $cb['function'];
+					break 2;
+				}
 			}
 		}
 
-		return '';
+		if ( $callback === null )
+			return $result;
+
+		$result['action'] = self::callback_to_string( $callback );
+		$result['action_file'] = self::get_callback_file_info( $callback );
+
+		return $result;
+
 	}
 
 	/**
@@ -367,6 +381,7 @@ class ADBC_Cron_Jobs {
 	 * @return string
 	 */
 	private static function callback_to_string( $callback ) {
+
 		if ( is_string( $callback ) )
 			return $callback . '()';
 
@@ -374,16 +389,55 @@ class ADBC_Cron_Jobs {
 			list( $obj_or_class, $method ) = $callback;
 			if ( is_object( $obj_or_class ) )
 				return get_class( $obj_or_class ) . '->' . (string) $method . '()';
-			return (string) $obj_or_class . '->' . (string) $method . '()';
+			return (string) $obj_or_class . '::' . (string) $method . '()';
 		}
 
 		if ( $callback instanceof \Closure )
-			return 'Closure';
+			return __( 'Anonymous function', 'advanced-database-cleaner' );
 
 		if ( is_object( $callback ) && method_exists( $callback, '__invoke' ) )
 			return get_class( $callback ) . '->__invoke()';
 
-		return 'callback';
+		return __( 'Unknown action', 'advanced-database-cleaner' );
+
+	}
+
+	/**
+	 * Get the file:line info for a callback.
+	 *
+	 * @param mixed $callback Callback.
+	 * @return string File:line info.
+	 */
+	private static function get_callback_file_info( $callback ) {
+
+		try {
+
+			if ( is_array( $callback ) && count( $callback ) === 2 ) {
+				$class = is_object( $callback[0] ) ? get_class( $callback[0] ) : (string) $callback[0];
+				$method = (string) $callback[1];
+				$ref = PHP_VERSION_ID >= 80400
+					? \ReflectionMethod::createFromMethodName( $class . '::' . $method )
+					: new \ReflectionMethod( $class, $method );
+			} elseif ( is_string( $callback ) && strpos( $callback, '::' ) !== false ) {
+				$ref = PHP_VERSION_ID >= 80400
+					? \ReflectionMethod::createFromMethodName( $callback )
+					: new \ReflectionMethod( ...explode( '::', $callback, 2 ) );
+			} elseif ( $callback instanceof \Closure ) {
+				$ref = new \ReflectionFunction( $callback );
+			} elseif ( is_object( $callback ) ) {
+				$ref = new \ReflectionMethod( $callback, '__invoke' );
+			} else {
+				$ref = new \ReflectionFunction( $callback );
+			}
+
+			$file = $ref->getFileName();
+			if ( ! empty( $file ) )
+				return $file . ':' . $ref->getStartLine();
+
+		} catch (\Throwable $e) {
+			return '';
+		}
+
 	}
 
 	/**
@@ -405,7 +459,7 @@ class ADBC_Cron_Jobs {
 			return $cron_jobs;
 		}
 
-		usort( $cron_jobs, function ($a, $b) use ($sort_col, $sort_dir) {
+		usort( $cron_jobs, function ( $a, $b ) use ( $sort_col, $sort_dir ) {
 
 			$val_a = $a->$sort_col;
 			$val_b = $b->$sort_col;
@@ -528,7 +582,7 @@ class ADBC_Cron_Jobs {
 			foreach ( $tasks as $hook => $events ) {
 				foreach ( $events as $event_key => $event ) {
 					// Create a cron job object
-					$cron_job = (object) [ 
+					$cron_job = (object) [
 						'name' => $hook,
 						'args' => $event['args'],
 						'timestamp' => $timestamp,
@@ -553,27 +607,29 @@ class ADBC_Cron_Jobs {
 	 * @return array An array of cron job names that were not processed (not deleted).
 	 */
 	public static function delete_cron_jobs( $grouped_selected ) {
+		return ADBC_Change_Log::run( 'delete_cron_jobs', [ 'items_type' => 'cron_jobs', 'selected' => $grouped_selected ], function () use ($grouped_selected) {
 
-		$not_processed = [];
+			$not_processed = [];
 
-		foreach ( $grouped_selected as $site_id => $group ) {
+			foreach ( $grouped_selected as $site_id => $group ) {
 
-			ADBC_Sites::instance()->switch_to_blog_id( $site_id );
+				ADBC_Sites::instance()->switch_to_blog_id( $site_id );
 
-			foreach ( $group as $selected ) {
+				foreach ( $group as $selected ) {
 
-				// Try to unschedule the cron job
-				$success = wp_unschedule_event( $selected['timestamp'], $selected['name'], $selected['args'] );
+					// Try to unschedule the cron job
+					$success = wp_unschedule_event( $selected['timestamp'], $selected['name'], $selected['args'] );
 
-				if ( ! $success ) {
-					$not_processed[] = $selected['name'];
+					if ( ! $success ) {
+						$not_processed[] = $selected['name'];
+					}
 				}
+
+				ADBC_Sites::instance()->restore_blog();
 			}
 
-			ADBC_Sites::instance()->restore_blog();
-		}
-
-		return $not_processed;
+			return $not_processed;
+		}, [ 'method' => 'wordpress', 'failures' => true ] );
 	}
 
 	/**

@@ -1,9 +1,5 @@
 <?php
-
 namespace ShortPixel;
-use ShortPixel\ShortPixelLogger\ShortPixelLogger as Log;
-
-use ShortPixel\Helper\UiHelper as UiHelper;
 
 use ShortPixel\Controller\OtherMediaController as OtherMediaController;
 
@@ -22,6 +18,9 @@ if ( isset($_GET['noheader']) ) {
 	 $folder_url = esc_url(add_query_arg('part', 'folders', $this->url));
 
 	 $otherMediaController = OtherMediaController::getInstance();
+	 
+
+
 ?>
 
 <div class='scan-area'>
@@ -45,6 +44,12 @@ if ( isset($_GET['noheader']) ) {
 			</button>
 			<label>
 				<?php _e('Fully scan all folders and check all files again.', 'shortpixel-image-optimiser'); ?>
+				<?php if (true === $view->nextgen_active)
+				{
+					echo '<br />';
+					_e('Also checks for Imagely/NextGEN galleries.', 'shortpixel-image-optimiser');
+				}
+				?>
 			</label>
 
 		</div>
@@ -68,7 +73,7 @@ if ( isset($_GET['noheader']) ) {
 
   <div class='scan-help'>
     <p><?php printf(__('If new images are regularly added to your Custom Media folders from outside WordPress (e.g. via (S)FTP or SSH), you must manually click on "Refresh all folders" so that the new images are recognized and optimized. Alternatively, you can also set up a regular cron job as described in our %s Knowledge Base %s.', 'shortpixel-image-optimiser'),
-    '<a href="https://shortpixel.com/knowledge-base/article/how-to-schedule-a-cron-event-to-run-shortpixel-image-optimizer/" target="_blank">', '</a>'
+    '<a href="https://shortpixel.com/knowledge-base/article/how-to-schedule-a-cron-event-to-run-shortpixel-image-optimizer/?utm_source=plugin&utm_medium=spio&utm_campaign=plugin_custom_media" target="_blank">', '</a>'
     ); ?></p>
   </div>
 

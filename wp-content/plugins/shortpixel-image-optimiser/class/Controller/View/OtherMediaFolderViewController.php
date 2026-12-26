@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 namespace ShortPixel\Controller\View;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -10,6 +11,18 @@ use ShortPixel\Helper\InstallHelper as InstallHelper;
 use ShortPixel\Controller\OtherMediaController as OtherMediaController;
 
 
+/**
+ * View controller for the Custom Media Folders admin screen.
+ *
+ * Renders the paginated folder management list (upload.php?page=wp-short-pixel-custom&part=folders)
+ * using the `view-other-media-folder` template. Each row represents a monitored
+ * directory registered with OtherMediaController, and provides refresh, stop-monitoring,
+ * and show-files actions.
+ *
+ * Wired up by AdminController alongside OtherMediaViewController.
+ *
+ * @package ShortPixel\Controller\View
+ */
 class OtherMediaFolderViewController extends \ShortPixel\ViewController
 {
 
@@ -17,22 +30,44 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
 
   protected static $instance;
 
-  // Pagination .
+
+  
+  /** @var string Value of $_GET['part'] that routes the Custom Media page to this controller. */
+  const PART = 'folders';
+
+  /** @var string WordPress user option key for storing the folders per-page preference. */
+  const FOLDERS_PER_PAGE_OPTION = 'shortpixel_custom_folders_per_page';
+
+  /** @var int Number of folder rows to show per page (loaded from the user screen option). */
   protected $items_per_page = 20;
+  /** @var int Current page number (1-based), derived from $_GET['paged']. */
   protected $currentPage = 1;
+  /** @var int Total folder count matching the current filter, set by getItems(). */
   protected $total_items = 0;
+  /** @var string Sort direction ('asc' or 'desc'), derived from $_GET['order']. */
   protected $order;
+  /** @var string Column to sort by, validated against allowed headings, derived from $_GET['orderby']. */
   protected $orderby;
+  /** @var string|false Search string from $_GET['s'], or false when no search is active. */
   protected $search;
+  /** @var bool|string Whether to show hidden/inactive directories. */
   protected $show_hidden = false;
+  /** @var bool Whether any hidden directory IDs exist. */
   protected $has_hidden_items = false;
+  /** @var string Absolute path to the WordPress file-base used to relativise folder paths for display. */
   protected $customFolderBase;
 
+  /** @var \ShortPixel\Controller\OtherMediaController OtherMediaController singleton cached for use across methods. */
 	private $controller;
 
+  /**
+   * Reads pagination/ordering/search GET parameters, initialises OtherMediaController,
+   * resolves the WordPress file-base path, and loads display settings into the view.
+   */
   public function __construct()
   {
     parent::__construct();
+
 
     $fs = \wpSPIO()->filesystem();
 
@@ -43,28 +78,108 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended  -- This is not a form
     $this->orderby = ( ! empty( $_GET['orderby'] ) ) ? $this->filterAllowedOrderBy(sanitize_text_field(wp_unslash($_GET['orderby']))) : 'id';
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended  -- This is not a form
-    $this->order = ( ! empty($_GET['order'] ) ) ? sanitize_text_field( wp_unslash($_GET['order'])) : 'desc'; // If no order, default to asc
+    $this->order = ( ! empty($_GET['order'])  && 'asc' == $_GET['order'] ) ? 'asc' : 'desc'; // If asc, or default to desc
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended  -- This is not a form
-    $this->search =  (isset($_GET["s"]) && strlen($_GET["s"]) > 0)  ? sanitize_text_field( wp_unslash($_GET['s'])) : false;
+    $this->search =  (isset($_GET["s"]) && is_string($_GET['s']) && strlen($_GET["s"]) > 0)  ? sanitize_text_field( wp_unslash($_GET['s'])) : false;
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended  -- This is not a form
     $this->show_hidden = isset($_GET['show_hidden']) ? sanitize_text_field(wp_unslash($_GET['show_hidden'])) : false;
 
     $customFolderBase = $fs->getWPFileBase();
     $this->customFolderBase = $customFolderBase->getPath();
 
+    $this->items_per_page = $this->loadScreenPerPageOption(self::FOLDERS_PER_PAGE_OPTION, $this->items_per_page);
+
     $this->loadSettings();
+  }
+
+  /**
+   * Registers the "Folders per page" screen option for the Folders tab.
+   *
+   * Hooked to `load-media_page_wp-short-pixel-custom`, which fires for every tab
+   * of the Custom Media page, so it only registers when the Folders tab is shown.
+   * Static so the hook can be added without constructing the controller on
+   * every admin request.
+   *
+   * @return void
+   */
+  public static function addScreenOptions()
+  {
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended  -- This is not a form
+    $part = isset($_GET['part']) ? sanitize_text_field(wp_unslash($_GET['part'])) : '';
+    if (self::PART !== $part)
+    {
+      return;
+    }
+
+    add_screen_option('per_page', array(
+      'label'   => __('Folders per page', 'shortpixel-image-optimiser'),
+      'default' => 20,
+      'option'  => self::FOLDERS_PER_PAGE_OPTION,
+    ));
+  }
+
+  /**
+   * Filters the saved value for the folders per-page screen option.
+   *
+   * Hooked to `set-screen-option`. Returns the int value when the option
+   * matches; otherwise passes $status through unchanged.
+   *
+   * @param bool|int $status The current status (passed from WordPress).
+   * @param string   $option The option name being saved.
+   * @param int      $value  The value the user selected.
+   * @return bool|int The integer value when our option matches; $status otherwise.
+   */
+  public static function setScreenOption($status, $option, $value)
+  {
+    if (self::FOLDERS_PER_PAGE_OPTION === $option)
+    {
+      return intval($value);
+    }
+
+    return $status;
+  }
+
+  /**
+   * Outputs <option> elements for the bulk-action <select> on the folders page.
+   *
+   * Handled client-side by BulkActionEvent() in screen-custom.js, which runs the
+   * same AJAX requests as the per-row Refresh / Remove links.
+   *
+   * @return void
+   */
+  public function printBulkActions()
+  {
+    $bulkActions = [
+      'shortpixel-folder-refresh' => __('Refresh', 'shortpixel-image-optimiser'),
+      'shortpixel-folder-remove' => __('Remove', 'shortpixel-image-optimiser'),
+    ];
+
+    foreach ($bulkActions as $name => $text)
+    {
+      echo '<option value="' . esc_attr($name) . '">' . esc_html($text) . '</option>';
+    }
   }
 
   /** Controller default action - overview */
   public function load()
   {
-      $this->view->items = $this->getItems();
+      $this->view->items = $this->loadItems();
       $this->view->headings = $this->getHeadings();
       $this->view->pagination = $this->getPagination();
       $this->view->filter = $this->getFilter();
       $this->loadView();
   }
 
+  /**
+   * Renders a single folder row as an HTML string.
+   *
+   * Buffers the `custom/part-single-folder` template with $this->view->current_item
+   * set to $folderObj. Used by AJAX calls that need to refresh a single row
+   * without reloading the full page.
+   *
+   * @param \ShortPixel\Model\File\DirectoryOtherMediaModel $folderObj The folder model to render.
+   * @return string HTML string of the rendered folder row.
+   */
   public function singleItemView($folderObj)
   {
     ob_start();
@@ -77,6 +192,14 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
     return $result;
   }
 
+  /**
+   * Populates $this->view with static display settings for the folder list template.
+   *
+   * Sets view->settings (NextGen enabled flag), view->title, view->show_search,
+   * and view->has_filters.
+   *
+   * @return void
+   */
   protected function loadSettings()
   {
 
@@ -90,6 +213,17 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
 
   }
 
+  /**
+   * Returns the action descriptors for a single folder row.
+   *
+   * Includes: 'refresh' (JS call to RefreshFolder), 'remove' (JS call to
+   * StopMonitoringFolder), and 'showfiles' (link to the files tab filtered
+   * by this folder's ID). Actions that launch JS are typed 'js'; the show-files
+   * action is typed 'link'.
+   *
+   * @param \ShortPixel\Model\File\DirectoryOtherMediaModel $item The folder model.
+   * @return array<string, array<string, mixed>> Action descriptors keyed by action slug.
+   */
   protected function getRowActions($item)
   {
 
@@ -98,7 +232,7 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
      $removeAction = array('remove' => array(
         'function' => 'window.ShortPixelProcessor.screen.StopMonitoringFolder(' . intval($item->get('id')) . ')',
         'type' => 'js',
-        'text' => __('Stop Monitoring', 'shortpixel-image-optimiser'),
+        'text' => __('Remove folder', 'shortpixel-image-optimiser'),
         'display' => 'inline',
      ));
 
@@ -121,9 +255,49 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
      ));
 
      $actions = array_merge($actions, $refreshAction, $removeAction, $showFilesAction);
-//     $actions = array_merge($actions, );
 
      return $actions;
+  }
+
+  /**
+   * Loads the current page of folder objects and updates $this->total_items.
+   *
+   * Calls queryItems() twice: once with the current page's limit/offset to get
+   * the display rows, and once with limit=-1 and only_count=true to get the
+   * total for pagination. Each raw DB row is resolved to a DirectoryOtherMediaModel
+   * via OtherMediaController::getFolderByID().
+   *
+   * @param array<string, mixed> $args Optional overrides merged into the query defaults.
+   * @return array<int, \ShortPixel\Model\File\DirectoryOtherMediaModel> Folder models keyed by folder DB id.
+   */
+  /**
+   * Loads the folders for the current page, falling back to the last page when
+   * the requested page lies past the end.
+   *
+   * That happens when folders were removed from the screen: removing every
+   * folder on the last page empties it, and screen-custom.js then reloads the
+   * same (`paged`) URL. Instead of an empty list, the last page that still has
+   * folders is shown, and $currentPage is updated so the pagination matches.
+   *
+   * @return array<int, \ShortPixel\Model\File\DirectoryOtherMediaModel> Folder models keyed by folder DB id.
+   */
+  protected function loadItems()
+  {
+      $items = $this->getItems();
+
+      if (count($items) > 0 || $this->total_items <= 0)
+      {
+        return $items;
+      }
+
+      $last_page = (int) ceil($this->total_items / $this->items_per_page);
+      if ($this->currentPage > $last_page)
+      {
+        $this->currentPage = $last_page;
+        $items = $this->getItems();
+      }
+
+      return $items;
   }
 
 	private function getItems($args = array())
@@ -143,6 +317,22 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
 			return $items;
 	}
 
+  /**
+   * Executes a SELECT query against wp_shortpixel_folders with optional filtering.
+   *
+   * Supported $args:
+   *   id (int|false)         — filter by a specific folder ID.
+   *   remove_hidden (bool)   — exclude status=-1 rows (default true).
+   *   path (string|false)    — filter by exact path.
+   *   only_count (bool)      — return an int count instead of row objects.
+   *   limit (int)            — rows per page (-1 = no limit).
+   *   offset (int)           — row offset for pagination.
+   *
+   * Returns an empty array (or 0) when the shortpixel_folders table does not exist.
+   *
+   * @param array<string, mixed> $args Query options merged with defaults.
+   * @return array<int, object>|int DB row objects, or int count when only_count is true.
+   */
   private function queryItems($args = array())
   {
     global $wpdb;
@@ -218,6 +408,11 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
     return $results;
   }
 
+  /**
+   * Returns the column heading definitions for the folder list table.
+   *
+   * @return array<string, array<string, mixed>> Column heading definitions keyed by column slug.
+   */
   protected function getHeadings()
   {
      $headings = array(
@@ -255,6 +450,15 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
 		return $headings;
   }
 
+    /**
+     * Builds query-string arguments for folder-list pagination links.
+     *
+     * Always includes 'part' => 'folders' to keep navigation within the folder tab.
+     * Empty values are stripped via array_filter.
+     *
+     * @param array<string, mixed> $args Overrides for individual arguments.
+     * @return array<string, mixed> Filtered query argument map.
+     */
     private function getPageArgs($args = array())
     {
       $defaults = array(
@@ -271,7 +475,15 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
 
     }
 
-		// @todo duplicate of OtherMediaViewController which is not nice.
+    /**
+     * Renders a single column heading cell, optionally as a sortable link.
+     *
+     * Duplicates OtherMediaViewController::getDisplayHeading() — the two classes
+     * share no common parent that could host this method.
+     *
+     * @param array<string, mixed> $heading Heading definition from getHeadings().
+     * @return string HTML string for the heading cell content.
+     */
 		protected function getDisplayHeading($heading)
 		{
 				$output = '';
@@ -315,6 +527,14 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
 				return $output;
 		}
 
+    /**
+     * Validates an orderby column name against the allowed heading columns.
+     *
+     * Returns an empty string when the supplied value is not in the allowed set.
+     *
+     * @param string $orderby The raw orderby value from the request.
+     * @return string The validated orderby value, or '' if not allowed.
+     */
     protected function filterAllowedOrderBy($orderby)
     {
         $headings = $this->getHeadings() ;
@@ -333,13 +553,21 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
         return $orderby;
     }
 
+    /**
+     * Builds the HTML pagination control for the folder list table.
+     *
+     * Returns false when there is only one page. Otherwise generates first/prev/
+     * current/next/last navigation links inside a GET form.
+     *
+     * @return string|false Pagination HTML string, or false when pagination is unnecessary.
+     */
     protected function getPagination()
     {
         $current = $this->currentPage;
         $total = $this->total_items;
         $per_page = $this->items_per_page;
 
-        $pages = ceil($total / $per_page);
+        $pages = (int) ceil($total / $per_page);
 
         if ($pages <= 1)
           return false; // no pages.
@@ -381,9 +609,9 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
          $output = '<form method="GET" action="'. esc_attr($url) . '">';
          foreach($page_args as $arg => $val)
          {
-            $output .= sprintf('<input type="hidden" name="%s" value="%s">', $arg, $val);
+            $output .= sprintf('<input type="hidden" name="%s" value="%s">', esc_attr($arg), esc_attr($val) );
          }
-         $output .= '<span class="displaying-num">'. sprintf(esc_html__('%d Images', 'shortpixel-image-optimiser'), $this->total_items) . '</span>';
+         $output .= '<span class="displaying-num">'. sprintf(esc_html(_n('%d folder', '%d folders', $this->total_items, 'shortpixel-image-optimiser')), $this->total_items) . '</span>';
 
          if ( $disable_first ) {
                   $page_links[] = '<span class="tablenav-pages-navspan button disabled" aria-hidden="true">&laquo;</span>';
@@ -391,7 +619,7 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
                   $page_links[] = sprintf(
                       "<a class='first-page button' href='%s'><span class='screen-reader-text'>%s</span><span aria-hidden='true'>%s</span></a>",
                       esc_url( $current_url ),
-                      esc_html__( 'First page' ),
+                      esc_html__( 'First page', 'shortpixel-image-optimiser' ),
                       '&laquo;'
                   );
               }
@@ -402,22 +630,22 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
               $page_links[] = sprintf(
                   "<a class='prev-page button' href='%s'><span class='screen-reader-text'>%s</span><span aria-hidden='true'>%s</span></a>",
                   esc_url( add_query_arg( 'paged', max( 1, $current - 1 ), $current_url ) ),
-                  esc_html__( 'Previous page' ),
+                  esc_html__( 'Previous page', 'shortpixel-image-optimiser' ),
                   '&lsaquo;'
               );
           }
 
           $html_current_page = sprintf(
               "%s<input class='current-page' id='current-page-selector' type='text' name='paged' value='%s' size='%d' aria-describedby='table-paging' /><span class='tablenav-paging-text'>",
-              '<label for="current-page-selector" class="screen-reader-text">' . esc_html__( 'Current Page' ) . '</label>',
+              '<label for="current-page-selector" class="screen-reader-text">' . esc_html__( 'Current Page', 'shortpixel-image-optimiser' ) . '</label>',
               $current,
-              strlen( $pages )
+              strlen( (string) $pages )
           );
 
           $html_total_pages = sprintf( "<span class='total-pages'>%s</span>", number_format_i18n( $pages ) );
           $page_links[]     = $total_pages_before . sprintf(
               /* translators: 1: Current page, 2: Total pages. */
-              _x( '%1$s of %2$s', 'paging' ),
+              _x( '%1$s of %2$s', 'paging', 'shortpixel-image-optimiser' ),
               $html_current_page,
               $html_total_pages
           ) . $total_pages_after;
@@ -428,7 +656,7 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
               $page_links[] = sprintf(
                   "<a class='next-page button' href='%s'><span class='screen-reader-text'>%s</span><span aria-hidden='true'>%s</span></a>",
                   esc_url( add_query_arg( 'paged', min( $pages, $current + 1 ), $current_url ) ),
-                  __( 'Next page' ),
+                  __( 'Next page', 'shortpixel-image-optimiser' ),
                   '&rsaquo;'
               );
           }
@@ -439,7 +667,7 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
               $page_links[] = sprintf(
                   "<a class='last-page button' href='%s'><span class='screen-reader-text'>%s</span><span aria-hidden='true'>%s</span></a>",
                   esc_url( add_query_arg( 'paged', $pages, $current_url ) ),
-                  __( 'Last page' ),
+                  __( 'Last page', 'shortpixel-image-optimiser' ),
                   '&raquo;'
               );
           }
@@ -451,6 +679,14 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
         return $output;
     }
 
+    /**
+     * Builds the SQL filter array from active GET parameters.
+     *
+     * Currently supports only a path LIKE search from $_GET['s']. Returns an
+     * empty array when no search term is present.
+     *
+     * @return array<string, object> Filter objects keyed by column name.
+     */
     protected function getFilter() {
         $filter = array();
 
@@ -463,6 +699,11 @@ class OtherMediaFolderViewController extends \ShortPixel\ViewController
         return $filter;
     }
 
+    /**
+     * Checks whether the shortpixel_folders table exists in the database.
+     *
+     * @return bool True when the table is present; false otherwise.
+     */
     private function hasFoldersTable()
     {
       return InstallHelper::checkTableExists('shortpixel_folders');

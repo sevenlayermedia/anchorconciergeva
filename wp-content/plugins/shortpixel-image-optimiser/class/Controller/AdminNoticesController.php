@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 namespace ShortPixel\Controller;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -32,6 +33,7 @@ class AdminNoticesController extends \ShortPixel\Controller
         'ApiNotice',
         'ApiNoticeRepeat',
         'ApiNoticeRepeatLong',
+        'ReviewNotice',
         'NextgenNotice',
    //     'SmartcropNotice',
         'LegacyNotice',
@@ -48,6 +50,16 @@ class AdminNoticesController extends \ShortPixel\Controller
 
     private $silent_mode = false;
 
+    /**
+	 * Register admin-notice display hooks and initialise notice model instances.
+	 *
+	 * Attaches `displayNotices()` to both `admin_notices` (priority 50) and
+	 * `admin_footer`, and registers the plugin-update-message hook.
+	 *
+	 * When `SHORTPIXEL_SILENT_MODE` is true, returns early after setting the silent-mode
+	 * flag without loading any notice models.  Otherwise registers `check_admin_notices`
+	 * at priority 5 on `admin_notices` and calls `initNotices()`.
+	 */
     public function __construct()
     {
         add_action('admin_notices', array($this, 'displayNotices'), 50); // notices occured before page load
@@ -63,9 +75,14 @@ class AdminNoticesController extends \ShortPixel\Controller
         }
         add_action('admin_notices', array($this, 'check_admin_notices'), 5); // run before the plugin admin notices
 
-				$this->initNotices();
+		$this->initNotices();
     }
 
+    /**
+     * Return the singleton instance, creating it on first call.
+     *
+     * @return static The singleton AdminNoticesController instance.
+     */
     public static function getInstance()
     {
         if (is_null(self::$instance))
@@ -74,20 +91,52 @@ class AdminNoticesController extends \ShortPixel\Controller
         return self::$instance;
     }
 
+    /**
+     * Remove all persistent plugin notices from the notice store.
+     *
+     * @return void
+     */
     public static function resetAllNotices()
     {
         Notices::resetNotices();
     }
 
-		// Notices no longer in use.
+		/**
+		 * Remove persistent notices that must not survive a plugin upgrade.
+		 *
+		 * Runs from InstallHelper::activatePlugin(), i.e. on activation and on
+		 * every version change. Two groups are cleared:
+		 *
+		 * - Notices used in older plugin versions that are no longer relevant
+		 *   (`MSG_FEATURE_SMARTCROP`, `MSG_FEATURE_HEIC`, `MSG_AVIF_ERROR`, the
+		 *   4.x bulk-upgrade notice `UpgradeNotice201`), so
+		 *   stale notices do not linger after an upgrade.
+		 * - Notices that are still in use but whose stored copy may predate a
+		 *   change in their definition (`MSG_REVIEW_REMINDER`). A persistent
+		 *   notice is serialised together with its screen limits, and
+		 *   AdminNoticeModel::load() reuses the stored copy without re-adding it,
+		 *   so a copy stored before ReviewNotice was limited to the settings
+		 *   screen would keep showing on every admin page. Removing it here lets
+		 *   checkTrigger() re-create it with the current limits; the survey state
+		 *   itself lives in SettingsModel and is not affected.
+		 *
+		 * @return void
+		 */
 		public static function resetOldNotices()
 		{
 			Notices::removeNoticeByID('MSG_FEATURE_SMARTCROP');
 			Notices::removeNoticeByID('MSG_FEATURE_HEIC');
 			Notices::removeNoticeByID('MSG_AVIF_ERROR');
+			// Bulk-upgrade notice of the 4.x line. Its stored copy carries a
+			// callback holding the whole 4.x AdminNoticesController, whose
+			// `form_action` property is no longer declared, so unserialising
+			// the option raises a dynamic-property deprecation on PHP 8.2+.
+			Notices::removeNoticeByID('UpgradeNotice201');
 
-      // This one is not old,
-      Notices::removeNoticeByID('MSG_AVIF_ERROR');
+			// Not old, but re-created on upgrade so the stored copy picks up the
+			// current definition (see the docblock).
+			Notices::removeNoticeByID('MSG_AVIF_ERROR');
+			Notices::removeNoticeByID('MSG_REVIEW_REMINDER');
 		}
 
     /** Triggered when plugin is activated */
@@ -96,6 +145,13 @@ class AdminNoticesController extends \ShortPixel\Controller
         Notices::removeNoticeByID('MSG_COMPAT');
     }
 
+    /**
+     * Remove all API-key-related notices from the notice store.
+     *
+     * Clears `MSG_NO_APIKEY`, `MSG_NO_APIKEY_REPEAT`, and `MSG_NO_APIKEY_REPEAT_LONG`.
+     *
+     * @return void
+     */
     public static function resetAPINotices()
     {
         Notices::removeNoticeByID('MSG_NO_APIKEY');
@@ -103,6 +159,13 @@ class AdminNoticesController extends \ShortPixel\Controller
         Notices::removeNoticeByID('MSG_NO_APIKEY_REPEAT_LONG');
     }
 
+    /**
+     * Remove all quota-exceeded notices from the notice store.
+     *
+     * Clears `MSG_UPGRADE_MONTH`, `MSG_UPGRADE_BULK`, and `MSG_QUOTA_REACHED`.
+     *
+     * @return void
+     */
     public static function resetQuotaNotices()
     {
         Notices::removeNoticeByID('MSG_UPGRADE_MONTH');
@@ -110,21 +173,58 @@ class AdminNoticesController extends \ShortPixel\Controller
         Notices::removeNoticeByID('MSG_QUOTA_REACHED');
     }
 
+    /**
+     * Remove third-party integration notices from the notice store.
+     *
+     * Clears `MSG_INTEGRATION_NGGALLERY`.
+     *
+     * @return void
+     */
     public static function resetIntegrationNotices()
     {
         Notices::removeNoticeByID('MSG_INTEGRATION_NGGALLERY');
     }
 
+    /**
+     * Remove the legacy-conversion notice from the notice store.
+     *
+     * Clears `MSG_CONVERT_LEGACY`.
+     *
+     * @return void
+     */
     public static function resetLegacyNotice()
     {
         Notices::removeNoticeByID('MSG_CONVERT_LEGACY');
     }
 
+    /**
+     * Return whether the controller is operating in silent mode.
+     *
+     * In silent mode (`SHORTPIXEL_SILENT_MODE === true`), persistent notices are
+     * suppressed; only the transient display hook remains active.
+     *
+     * @return bool True when silent mode is active.
+     */
     public function isSilentMode()
     {
        return $this->silent_mode;
     }
 
+    /**
+     * Output all queued notices that are appropriate for the current admin screen.
+     *
+     * Hooked to `admin_notices` (priority 50) and `admin_footer`.  On non-ShortPixel
+     * screens only the dashboard is allowed through (where plugin notices may appear).
+     *
+     * Loads the shortpixel-notices and notices-module stylesheets on the dashboard.
+     * For each displayable notice, checks screen scope and the current user's
+     * `noticeIsAllowed()` capability before outputting HTML.  Also enqueues the knob
+     * and shortpixel scripts for quota-exceeded notices.
+     *
+     * Calls `NoticeController::update()` after rendering to dismiss one-shot notices.
+     *
+     * @return void
+     */
     public function displayNotices()
     {
         if (! \wpSPIO()->env()->is_screen_to_use)
@@ -156,13 +256,12 @@ class AdminNoticesController extends \ShortPixel\Controller
 
                 foreach($notices as $notice)
                 {
-                    
                     if ($notice->checkScreen($screen_id) === false)
                     {
                         continue;
                     }
                     // Bit hacky; limit global messages to our screens. Next step here @todo would be to include a remotenotice flag in the noticemodel
-                    elseif (strpos($notice->getID(), 'Global') !== false && false === $is_our_screen)
+                    elseif (is_string($notice->getID()) && strpos($notice->getID(), 'Global') !== false && false === $is_our_screen)
                     {
                         continue; 
                     }
@@ -188,7 +287,15 @@ class AdminNoticesController extends \ShortPixel\Controller
         $noticeControl->update(); // puts views, and updates
     }
 
-    /* General function to check on Hook for admin notices if there is something to show globally */
+    /**
+     * Hook callback that loads and evaluates notice models on admin page load.
+     *
+     * Runs at priority 5 on `admin_notices`, before `displayNotices()`.  Skips
+     * non-ShortPixel screens (with a dashboard exception) and delegates to
+     * `loadNotices()` to run each notice model and fetch remote notices.
+     *
+     * @return void
+     */
     public function check_admin_notices()
     {
         if (! \wpSPIO()->env()->is_screen_to_use)
@@ -200,6 +307,15 @@ class AdminNoticesController extends \ShortPixel\Controller
        $this->loadNotices();
     }
 
+    /**
+     * Instantiate each notice model and register notice icons.
+     *
+     * Creates one instance of each class listed in `$definedNotices` and indexes
+     * them by their notice key.  Also calls `NoticeController::loadIcons()` with the
+     * plugin's custom robo-images.
+     *
+     * @return void
+     */
     protected function initNotices()
     {
         foreach($this->definedNotices as $className)
@@ -221,6 +337,14 @@ class AdminNoticesController extends \ShortPixel\Controller
 
     }
 
+		/**
+		 * Evaluate all registered notice models and process remote notices.
+		 *
+		 * Calls `load()` on each notice model so it can decide whether to queue
+		 * itself, then delegates to `doRemoteNotices()`.
+		 *
+		 * @return void
+		 */
 		protected function loadNotices()
 		{
 			 foreach($this->adminNotices as $key => $class)
@@ -232,6 +356,12 @@ class AdminNoticesController extends \ShortPixel\Controller
 
 		}
 
+    /**
+     * Return a specific notice model by its notice key.
+     *
+     * @param string $key The notice key (e.g. 'MSG_QUOTA_REACHED').
+     * @return \ShortPixel\Model\AdminNotices\AbstractNotice|false The notice model, or false if not found.
+     */
     public function getNoticeByKey($key)
     {
         if (isset($this->adminNotices[$key]))
@@ -243,13 +373,26 @@ class AdminNoticesController extends \ShortPixel\Controller
         }
     }
 
+    /**
+     * Return all registered notice model instances indexed by key.
+     *
+     * @return array<string, \ShortPixel\Model\AdminNotices\AbstractNotice> Map of key → notice model.
+     */
     public function getAllNotices()
     {
         return $this->adminNotices;
     }
 
 
-    // Called by MediaLibraryModel
+    /**
+     * Queue the legacy-conversion notice if it has not been dismissed.
+     *
+     * Called by `MediaLibraryModel` when it detects legacy metadata format.
+     * Adds the notice via `addManual()` only when the notice model exists and has not
+     * already been dismissed by the user.
+     *
+     * @return void
+     */
     public function invokeLegacyNotice()
     {
         $noticeModel = $this->getNoticeByKey('MSG_CONVERT_LEGACY');
@@ -260,8 +403,13 @@ class AdminNoticesController extends \ShortPixel\Controller
     }
 
     /**
-     * 
-     * @var ShortPixel\Controller\functon
+     * Return the first active 'offer' type from the remote notices feed, or false.
+     *
+     * Fetches remote notices (cached via transient) and returns the first entry whose
+     * `type` is 'offer' and whose `suppressedafter` date (if set) has not yet passed.
+     * Returns false when no notices are available or no active offer is found.
+     *
+     * @return array|false Offer data array (keys lower-cased) or false when none found.
      */
     public function getRemoteOffer()
     {
@@ -283,7 +431,7 @@ class AdminNoticesController extends \ShortPixel\Controller
 
            if (isset($offer['suppressedafter']))
            {
-              $time = strtotime($offer['suppressedafter']); 
+              $time = strtotime((string) $offer['suppressedafter']); 
               if ($time === false || $time <= time() )
               {
                 continue; 
@@ -298,6 +446,16 @@ class AdminNoticesController extends \ShortPixel\Controller
        return false;
     }
 
+    /**
+     * Fetch remote notices and queue any new ones as persistent admin notices.
+     *
+     * Skips execution on non-ShortPixel admin screens.  Iterates over the remote
+     * notices feed (type 'offer' entries are skipped here — handled by `getRemoteOffer()`).
+     * For entries not yet stored, creates a persistent notice via `Notices::addWarning()`,
+     * `addError()`, or `addNormal()` (default) with a one-month TTL.
+     *
+     * @return void
+     */
     protected function doRemoteNotices()
     {
          // Don't load on ajax, or other complicated things
@@ -345,7 +503,7 @@ class AdminNoticesController extends \ShortPixel\Controller
 
                 if (substr_count($message, '%s') == 2)
                 {
-                     $message = sprintf($message, '<a href="' . $link . '" target="_blank">', '</a>'); 
+                     $message = sprintf($message, '<a href="' . esc_url($link) . '" target="_blank">', '</a>'); 
                 }
             }
             
@@ -377,56 +535,17 @@ class AdminNoticesController extends \ShortPixel\Controller
         }
     }
 
-    public function proposeUpgradePopup() {
-        $view = new ViewController();
-        $view->loadView('snippets/part-upgrade-options');
-    }
 
-    public function proposeUpgradeRemote()
-    {
-        //$stats = $this->countAllIfNeeded($this->_settings->currentStats, 300);
-        $statsController = StatsController::getInstance();
-        $apiKeyController = ApiKeyController::getInstance();
-        $settings = \wpSPIO()->settings();
-
-        $webpActive = ($settings->createWebp) ? true : false;
-        $avifActive =  ($settings->createAvif) ? true : false;
-
-        $args = array(
-            'method' => 'POST',
-            'timeout' => 10,
-            'redirection' => 5,
-            'httpversion' => '1.0',
-            'blocking' => true,
-            'headers' => array(),
-            'body' => array("params" => json_encode(array(
-                'plugin_version' => SHORTPIXEL_IMAGE_OPTIMISER_VERSION,
-                'key' => $apiKeyController->forceGetApiKey(),
-                'm1' => $statsController->find('period', 'months', '1'),
-                'm2' => $statsController->find('period', 'months', '2'),
-                'm3' => $statsController->find('period', 'months', '3'),
-                'm4' => $statsController->find('period', 'months', '4'),
-                'filesTodo' => $statsController->totalImagesToOptimize(),
-                'estimated' => $settings->optimizeUnlisted || $settings->optimizeRetina ? 'true' : 'false',
-                'webp' => $webpActive,
-                'avif' => $avifActive,
-                /* */
-                'iconsUrl' => base64_encode(wpSPIO()->plugin_url('res/img'))
-            ))),
-            'cookies' => array()
-
-        );
-
-
-        $proposal = wp_remote_post("https://shortpixel.com/propose-upgrade-frag", $args);
-
-        if(is_wp_error( $proposal )) {
-            $proposal = array('body' => __('Error. Could not contact ShortPixel server for proposal', 'shortpixel-image-optimiser'));
-        }
-        die( $proposal['body'] );
-
-    }
-
+    /**
+     * Fetch the remote notices feed from the ShortPixel API (cached for one day).
+     *
+     * Builds the request URL from the API endpoint, current API key, plugin version,
+     * and target identifier.  Uses a WordPress transient for caching; in debug mode
+     * the TTL is reduced to 180 seconds.  Stores `false` on HTTP error so repeated
+     * failures do not hammer the API.
+     *
+     * @return array|false Array of notice objects from the API, or false on failure / empty response.
+     */
     private function get_remote_notices()
     {
         $transient_name = 'shortpixel_remote_notice';
@@ -435,7 +554,7 @@ class AdminNoticesController extends \ShortPixel\Controller
         if (\wpSPIO()->env()->is_debug)
             $transient_duration = 180;
 
-        $keyControl = new apiKeyController();
+        $keyControl = new ApiKeyController();
         //$keyControl->loadKey();
 
         $notices = get_transient($transient_name);
@@ -470,6 +589,17 @@ class AdminNoticesController extends \ShortPixel\Controller
         return $notices;
     }
 
+    /**
+     * Display a contextual upgrade notice below the plugin's update entry in the plugins list.
+     *
+     * Hooked to `in_plugin_update_message-{plugin}` (priority 50).  Fetches the
+     * update notice text from the plugin's readme.txt and renders it inside an inline
+     * WP notice `<div>` when non-empty.
+     *
+     * @param array    $data     Plugin data array provided by WordPress.
+     * @param object   $response WordPress update response object; `$response->new_version` is used.
+     * @return void
+     */
     public function pluginUpdateMessage($data, $response)
     {
         //    $message = $this->getPluginUpdateMessage($plugin['new_version']);
@@ -570,45 +700,42 @@ class AdminNoticesController extends \ShortPixel\Controller
         $notice = '';
         $matches = null;
 
-        if ( preg_match( $notices_pattern, $content, $matches ) ) {
+        if ( preg_match( $notices_pattern, (string) $content, $matches ) ) {
 
             if (! isset($matches[1]))
                 return ''; // no update texts.
 
-            $match = str_replace('\n', '', $matches[1]);
-            $lines = str_split(trim($match));
+            $match = $matches[1];
+            $versions = [];
+            $current_version = null;
+            $current_message = '';
 
-            $versions = array();
-            $inv = false;
-            foreach($lines as $char)
+            foreach (preg_split('/\R/', trim($match)) as $line)
             {
-                //if (count($versions) == 0)
-                if ($char == '=' && ! $inv) // = and not recording version, start one.
+                if (preg_match('/^\s*=\s*([^=\r\n]+?)\s*=\s*$/', $line, $version_match))
                 {
-                    $curver = '';
-                    $inv = true;
-                }
-                elseif ($char == ' ' && $inv) // don't record spaces in version
-                    continue;
-                elseif ($char == '=' && $inv) // end of version line
-                {  $versions[trim($curver)] = '';
-                    $inv = false;
-                }
-                elseif($inv) // record the version string
-                {
-                    $curver .= $char;
-                }
-                elseif(! $inv)  // record the message
-                {
-                    $versions[trim($curver)] .= $char;
-                }
+                    if ($current_version !== null)
+                    {
+                        $versions[$current_version] = trim($current_message);
+                    }
 
+                    $current_version = trim($version_match[1]);
+                    $current_message = '';
+                }
+                elseif ($current_version !== null)
+                {
+                    $current_message .= $line . "\n";
+                }
+            }
 
+            if ($current_version !== null)
+            {
+                $versions[$current_version] = trim($current_message);
             }
 
             foreach($versions as $version => $line)
             {
-                if (version_compare(SHORTPIXEL_IMAGE_OPTIMISER_VERSION, $version, '<') && version_compare($version, $new_version, '<='))
+                if (version_compare(SHORTPIXEL_IMAGE_OPTIMISER_VERSION, (string) $version, '<') && version_compare((string) $version, (string) $new_version, '<='))
                 {
                     $notice .= '<span>';
                     $notice .= $this->markdown2html( $line );

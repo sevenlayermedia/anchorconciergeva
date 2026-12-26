@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 namespace ShortPixel\Model\File;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -23,10 +24,10 @@ class FileModel extends \ShortPixel\Model
 {
 
   // File info
-  protected $fullpath = null;
-  protected $rawfullpath = null;
-  protected $filename = null; // filename + extension
-  protected $filebase = null; // filename without extension
+  protected ?string $fullpath = null;
+  protected ?string $rawfullpath = null;
+  protected ?string $filename = null; // filename + extension
+  protected ?string $filebase = null; // filename without extension
   protected $directory = null;
   protected $extension = null;
   protected $mime = null;
@@ -40,6 +41,7 @@ class FileModel extends \ShortPixel\Model
   protected $is_readable = null;
   protected $is_file = null;
   protected $is_virtual = false;
+  protected $is_streamwrapper = null; // Path on a local stream wrapper (vip://), see is_streamwrapper().
   protected $is_restricted = null;
   protected $virtual_status = null;
 
@@ -47,7 +49,7 @@ class FileModel extends \ShortPixel\Model
 
   protected $backupDirectory;
 
-  private $basedirs; // cache basedirs
+  private static $basedirs; // cache basedirs - static so for all objects during this run.
 
   const FILE_OK = 1;
   const FILE_UNKNOWN_ERROR = 2;
@@ -61,11 +63,17 @@ class FileModel extends \ShortPixel\Model
   /** Creates a file model object. FileModel files don't need to exist on FileSystem */
   public function __construct($path)
   {
+		// WordPress path functions return false for missing files (e.g. the original of a non-image attachment).
+		if (false === $path)
+		{
+			$path = '';
+		}
 		$this->rawfullpath = $path;
 
 		if (is_null($path))
 		{
 			 Log::addWarn('FileModel: Loading null path! ');
+       $this->fullpath = '';
 			 return false;
 		}
 
@@ -93,6 +101,17 @@ class FileModel extends \ShortPixel\Model
     return (string) $this->fullpath;
   }
 
+  /**
+   * Populates $filename, $filebase and $extension from $this->fullpath.
+   *
+   * Runs processPath() first to normalise the path (URL→local, relative→
+   * absolute, open_basedir handling), then splits the result via
+   * mb_pathinfo() so multibyte filenames are handled correctly. The fileinfo
+   * fields are only populated when the target is actually a file —
+   * directories and empty paths leave them untouched.
+   *
+   * @return void
+   */
   protected function setFileInfo()
   {
       $processed_path = $this->processPath($this->fullpath);
@@ -106,7 +125,10 @@ class FileModel extends \ShortPixel\Model
       {
         $this->filename = isset($info['basename']) ? $info['basename'] : null; // filename + extension
         $this->filebase = isset($info['filename']) ? $info['filename'] : null; // only filename
-        $this->extension = isset($info['extension']) ? strtolower($info['extension']) : null; // only (last) extension
+        // mb_pathinfo() pre-initialises 'extension' to '' so isset() is
+        // always true — also check for the empty-string default so
+        // extensionless files return null (matches the @return contract).
+        $this->extension = (isset($info['extension']) && '' !== $info['extension']) ? strtolower($info['extension']) : null; // only (last) extension
       }
 
   }
@@ -120,6 +142,7 @@ class FileModel extends \ShortPixel\Model
       $this->is_file = null;
       $this->exists = null;
       $this->is_virtual = null;
+      $this->is_streamwrapper = null;
       $this->is_restricted = null;
 			$this->filesize = null;
 	    $this->permissions = null;
@@ -147,6 +170,16 @@ class FileModel extends \ShortPixel\Model
     return $this->exists;
   }
 
+  /**
+   * Reports whether the file can currently be written to.
+   *
+   * Virtual (remote) files always return false. For local files, uses PHP's
+   * is_writable() when the file exists, or performs a create-then-delete
+   * probe when it does not — the only reliable "would this be writable"
+   * check for a non-existent target.
+   *
+   * @return bool
+   */
   public function is_writable()
   {
 		// Return when already asked / Stateless might set this
@@ -176,6 +209,15 @@ class FileModel extends \ShortPixel\Model
     return $this->is_writable;
   }
 
+	/**
+	 * Reports whether the directory holding this file can be written to.
+	 *
+	 * Virtual files always return false. Used by callers that want to write
+	 * a sibling of this file (e.g. a .webp variant) without first having to
+	 * instantiate the containing DirectoryModel themselves.
+	 *
+	 * @return bool
+	 */
 	public function is_directory_writable()
 	{
 		// Return when already asked / Stateless might set this
@@ -203,6 +245,14 @@ class FileModel extends \ShortPixel\Model
 		return $this->is_directory_writable;
 	}
 
+  /**
+   * Reports whether the file can currently be read.
+   *
+   * Wraps PHP's is_readable() with lazy caching so repeated calls do not
+   * re-hit the filesystem.
+   *
+   * @return bool
+   */
   public function is_readable()
   {
     if (is_null($this->is_readable))
@@ -211,12 +261,43 @@ class FileModel extends \ShortPixel\Model
     return $this->is_readable;
   }
 
-  // A file is virtual when the file is remote  with URL and no local alternative is present.
+  /**
+   * Reports whether this file is virtual — a remote URL with no resolvable
+   * local counterpart.
+   *
+   * Virtual files cannot be written and their filesize is unknown. The flag
+   * is set by UrlToPath() during construction when the URL does not resolve
+   * to something under ABSPATH.
+   *
+   * @return bool
+   */
   public function is_virtual()
   {
      if ( is_null($this->is_virtual))
       $this->is_virtual = false; // return bool
      return $this->is_virtual;
+  }
+
+  /**
+   * Reports whether this file lives on a local stream wrapper, such as the
+   * uploads folder on WordPress VIP (`vip://wp-content/uploads`).
+   *
+   * Such a file is not virtual: it is handled as a file system path and the
+   * file functions run on it through the wrapper. A path on a remote wrapper
+   * (s3://, gs://, WP Offload Media's s3<region>://) is virtual instead and
+   * returns false here. See FileSystemController::isStreamWrapperPath().
+   *
+   * Informational (debug output); the file handling does not depend on it.
+   *
+   * @return bool
+   */
+  public function is_streamwrapper()
+  {
+     if (is_null($this->is_streamwrapper))
+     {
+       $this->is_streamwrapper = (false === $this->is_virtual() && \wpSPIO()->filesystem()->isStreamWrapperPath($this->getFullPath()));
+     }
+     return $this->is_streamwrapper;
   }
 
   /* Function checks if path is actually a file. This can be used to check possible confusion if a directory path is given to filemodel */
@@ -259,43 +340,79 @@ class FileModel extends \ShortPixel\Model
     return $this->is_file;
   }
 
+  /**
+   * Returns the file's last-modification time as a Unix timestamp.
+   *
+   * @return int|false filemtime() result — false when the file cannot be stat'd.
+   */
   public function getModified()
   {
     return filemtime($this->fullpath);
   }
 
-  public function hasBackup()
+  /**
+   * Returns the file's inode change time as a Unix timestamp.
+   *
+   * On most filesystems this doubles as the creation time. Thin wrapper
+   * around PHP's filectime().
+   *
+   * @return int|false filectime() result — false when the file cannot be stat'd.
+   */
+  public function getCreated()
   {
-      $directory = $this->getBackupDirectory();
-      if (! $directory)
-        return false;
-
-      $backupFile =  $directory . $this->getBackupFileName();
-
-      if (file_exists($backupFile) && ! is_dir($backupFile) )
-        return true;
-      else {
-        return false;
-      }
+    return filectime($this->fullpath);
   }
 
-  /** Tries to retrieve an *existing* BackupFile. Returns false if not present.
-  * This file might not be writable.
-  * To get writable directory reference to backup, use FileSystemController
-  */
-  public function getBackupFile()
+  /**
+   * Determines whether the file is a bitmap image based on its MIME type.
+   *
+   * Prefers finfo_open() for the MIME probe, falls back to
+   * mime_content_type(), and as a last resort trusts the file extension when
+   * neither helper is available. Returns false for non-existent files.
+   *
+   * @return bool
+   */
+  public function isImage()
   {
-     if ($this->hasBackup())
-        return new FileModel($this->getBackupDirectory() . $this->getBackupFileName() );
-     else
-       return false;
+        if (! $this->exists())
+        {
+          return false;
+        }
+
+        if (is_null($this->mime) && \wpSPIO()->env()->is_function_usable('finfo_open')) // Faster function for getting mime types
+          {
+            $fileinfo = finfo_open(FILEINFO_MIME_TYPE);
+            $this->mime = finfo_file($fileinfo, $this->getFullPath());
+            // Deprecated from version 8.5
+            if (false === \wpSPIO()->env()->checkPHPversion('8.5') )
+            {
+            finfo_close($fileinfo);
+            }
+            // For AVIF on lower PHP version this check might fail because lacking AVIF integration in PHP . Let's declare a workable file good enough.            
+            if ($this->mime === 'application/octet-stream' && is_readable($this->getFullPath()) )
+            {
+                return true; 
+            }
+            //FILEINFO_MIME_TYPE
+        }
+        
+        elseif(is_null($this->mime) && \wpSPIO()->env()->is_function_usable('mime_content_type')) {
+          $this->mime = mime_content_type($this->getFullPath());
+        }
+        elseif(is_null($this->mime)) {
+          return true; // assume without check, that extension says what it is.
+        }
+
+        if (strpos((string) $this->mime, 'image') !== false)
+            return true;
+        else
+          return false;
+
   }
 
-	/** Function returns the filename for the backup.  This is an own function so it's possible to manipulate backup file name if needed, i.e. conversion or enumeration */
-	public function getBackupFileName()
-	{
-		 return $this->getFileName();
-	}
+
+  
+
 
   /** Returns the Directory Model this file resides in
   *
@@ -314,6 +431,14 @@ class FileModel extends \ShortPixel\Model
       return $this->directory;
   }
 
+  /**
+   * Returns the file's size in bytes.
+   *
+   * Special-cases virtual files (returns -1, meaning "unknown") and
+   * non-existent files (returns 0). Lazily caches the result across calls.
+   *
+   * @return int Size in bytes, 0 for missing files, -1 for virtual files.
+   */
   public function getFileSize()
   {
 		if (false === is_null($this->filesize))
@@ -322,7 +447,7 @@ class FileModel extends \ShortPixel\Model
 		}
     elseif ($this->exists() && false === $this->is_virtual() )
 		{
-       $this->filesize = filesize($this->fullpath);
+       $this->filesize = (int) filesize($this->fullpath);
 			 return $this->filesize;
 		}
     elseif (true === $this->is_virtual())
@@ -333,7 +458,15 @@ class FileModel extends \ShortPixel\Model
       return 0;
   }
 
-  // Creates an empty file
+  /**
+   * Creates an empty file at $this->fullpath.
+   *
+   * No-op if the file already exists or if its containing directory does
+   * not. Used by is_writable() as a "would writing succeed?" probe when the
+   * target does not yet exist.
+   *
+   * @return bool True on successful create, false otherwise.
+   */
   public function create()
   {
      if (! $this->exists() )
@@ -353,6 +486,15 @@ class FileModel extends \ShortPixel\Model
     return false;
   }
 
+  /**
+   * Appends a string to the file, creating it first if necessary.
+   *
+   * Used by the plugin's log helpers. Returns false and logs a warning when
+   * the file cannot be opened for writing.
+   *
+   * @param string $message Content to append.
+   * @return bool True on success, false when the file is not writable.
+   */
   public function append($message)
   {
        if (! $this->exists() )
@@ -375,7 +517,7 @@ class FileModel extends \ShortPixel\Model
   *
   * @param $destination String Full Path to new file.
   */
-  public function copy(FileModel $destination)
+  public function copy(FileModel $destination) : bool
   {
       $sourcePath = $this->getFullPath();
       $destinationPath = $destination->getFullPath();
@@ -444,7 +586,7 @@ class FileModel extends \ShortPixel\Model
   {
      if ($this->exists())
 		 {
-      \wp_delete_file($this->fullpath);  // delete file hook via wp_delete_file
+      $delete = \wp_delete_file($this->fullpath);  // delete file hook via wp_delete_file
 		 }
 		 else
 		 {
@@ -464,11 +606,29 @@ class FileModel extends \ShortPixel\Model
 
   }
 
+	/**
+	 * Reads the file's entire contents into a string.
+	 *
+	 * Thin wrapper around file_get_contents() — no existence check, no size
+	 * limit. Callers should test exists() first for anything user-facing.
+	 *
+	 * @return string|false File contents, or false on read error.
+	 */
 	public function getContents()
 	{
 			return file_get_contents($this->getFullPath());
 	}
 
+  /**
+   * Returns the file's fully-resolved absolute path.
+   *
+   * On first call this triggers setFileInfo(), which normalises the path
+   * (URL→local, relative→absolute, open_basedir handling) and populates the
+   * filename / basename / extension fields. Subsequent calls are cached.
+   *
+   * @return string Absolute path, or an empty string when a null path was
+   *                supplied to the constructor.
+   */
   public function getFullPath()
   {
 		// filename here since fullpath is set unchecked in constructor, but might be a different take
@@ -480,14 +640,28 @@ class FileModel extends \ShortPixel\Model
     return $this->fullpath;
   }
 
-	// Testing this. Principle is that when the plugin is absolutely sure this is a file, not something remote, not something non-existing, get the fullpath without any check.
-	// This function should *only* be used when processing mega amounts of files while not doing optimization or any processing.
-	// So far, testing use for file Filter */
+	/**
+	 * Returns the path exactly as supplied to the constructor, with no
+	 * normalisation or filesystem lookups.
+	 *
+	 * Intended only for high-volume enumeration paths (e.g. filesystem-wide
+	 * scans in filters) where the caller is certain the path is already a
+	 * local file and does not want to pay for processPath() on each entry.
+	 *
+	 * @return string|null The raw constructor input.
+	 */
 	public function getRawFullPath()
 	{
 			return $this->rawfullpath;
 	}
 
+  /**
+   * Returns the filename with its extension (e.g. "photo.jpg").
+   *
+   * Triggers setFileInfo() lazily on first call.
+   *
+   * @return string|null
+   */
   public function getFileName()
   {
     if (is_null($this->filename))
@@ -496,6 +670,13 @@ class FileModel extends \ShortPixel\Model
     return $this->filename;
   }
 
+  /**
+   * Returns the filename without its extension (e.g. "photo" for "photo.jpg").
+   *
+   * Triggers setFileInfo() lazily on first call.
+   *
+   * @return string|null
+   */
   public function getFileBase()
   {
     if (is_null($this->filebase))
@@ -505,6 +686,14 @@ class FileModel extends \ShortPixel\Model
   }
 
 
+  /**
+   * Returns the file's lowercased extension (e.g. "jpg", "png"), or null if
+   * the filename does not have one.
+   *
+   * Triggers setFileInfo() lazily on first call.
+   *
+   * @return string|null
+   */
   public function getExtension()
   {
     if (is_null($this->extension))
@@ -513,6 +702,15 @@ class FileModel extends \ShortPixel\Model
     return $this->extension;
   }
 
+  /**
+   * Returns the file's MIME type as reported by WordPress core.
+   *
+   * Uses wp_get_image_mime() first (fast and reliable for image files) and
+   * falls back to wp_check_filetype_and_ext() for non-image or ambiguous
+   * files. Returns false for virtual and missing files.
+   *
+   * @return string|false MIME type on success, false when unavailable.
+   */
   public function getMime()
   {
     if (is_null($this->mime))
@@ -524,7 +722,7 @@ class FileModel extends \ShortPixel\Model
 				if (false === $this->mime)
 				{
 					 $image_data = wp_check_filetype_and_ext($this->getFullPath(), $this->getFileName());
-					 if (is_array($image_data) && isset($image_data['type']) && strlen($image_data['type']) > 0)
+					 if (is_array($image_data) && isset($image_data['type']) && strlen((string) $image_data['type']) > 0)
 					 {
 						 $this->mime = $image_data['type'];
 					 }
@@ -536,41 +734,8 @@ class FileModel extends \ShortPixel\Model
 
     return $this->mime;
   }
-  /* Util function to get location of backup Directory.
-	* @param Create - If true will try to create directory if it doesn't exist.
-  * @return Boolean | DirectModel  Returns false if directory is not properly set, otherwhise with a new directoryModel
-  */
-  protected function getBackupDirectory($create = false)
-  {
 
-    if (is_null($this->getFileDir()))
-    {
-        Log::addWarn('Could not establish FileDir ' . $this->fullpath);
-        return false;
-    }
-    $fs = \wpSPIO()->filesystem();
 
-    if (is_null($this->backupDirectory))
-    {
-      $directory = $fs->getBackupDirectory($this, $create);
-
-      if ($directory === false || ! $directory->exists()) // check if exists. FileModel should not attempt to create.
-      {
-        //Log::addWarn('Backup Directory not existing ' . $directory-);
-        return false;
-      }
-      elseif ($directory !== false)
-      {
-        $this->backupDirectory = $directory;
-      }
-      else
-      {
-        return false;
-      }
-    }
-
-    return $this->backupDirectory;
-  }
 
   /* Internal function to check if path is a real path
   *  - Test for URL's based on http / https
@@ -593,6 +758,14 @@ class FileModel extends \ShortPixel\Model
       return false;
 
 		$path = UtilHelper::spNormalizePath($path);
+
+		// A path on a local stream wrapper (vip://) is absolute: the relative-path
+		// and open_basedir repairs below would rewrite it to a path off the wrapper.
+		if ($fs->isStreamWrapperPath($path))
+		{
+			 return apply_filters('shortpixel/filesystem/processFilePath', $path, $original_path);
+		}
+
 		$abspath = $fs->getWPAbsPath();
 
 
@@ -637,6 +810,18 @@ class FileModel extends \ShortPixel\Model
     return $path;
   }
 
+	/**
+	 * Short-circuits filesystem probes when the plugin is running in "trusted"
+	 * mode.
+	 *
+	 * When trusted mode is enabled via the SHORTPIXEL_TRUSTED_MODE constant,
+	 * the plugin assumes every path passed to the FileModel is a valid,
+	 * writable local file. This method sets the cached existence /
+	 * readability / writability flags accordingly so the potentially
+	 * expensive real filesystem calls are never triggered.
+	 *
+	 * @return bool True when trusted mode is active (flags were set), false otherwise.
+	 */
 	protected function checkTrustedMode()
 	{
 		// When in trusted mode prevent filesystem checks as much as possible.
@@ -664,7 +849,11 @@ class FileModel extends \ShortPixel\Model
 				{
 					$this->filesize = 0;
 				}
+
+        return true; 
 		}
+
+    return false;
 
 	}
 
@@ -678,11 +867,19 @@ class FileModel extends \ShortPixel\Model
        return $this->is_restricted;
     }
 
+    $restricted = false;
 
-      if (! is_null($this->basedirs))
+      // open_basedir applies to plain files only; PHP does not check a path on a stream wrapper against it.
+      if (\wpSPIO()->filesystem()->isStreamWrapperPath($path))
       {
-         $basedirs = $this->basedirs;
-         if (false === $basedirs) // if no restrictions are set, return false.
+         $this->is_restricted = false;
+         return false;
+      }
+
+      if (! is_null(self::$basedirs) && false === self::$basedirs)
+      {
+         $basedirs = self::$basedirs;
+         if (false === $basedirs) // if no restrictions are set, return false. otherwise use set basedirs for check.s
          {
             return false;
          }
@@ -692,24 +889,35 @@ class FileModel extends \ShortPixel\Model
 
         if (false === $basedir || strlen($basedir) == 0)
         {
-            $this->basedirs = false;
+            self::$basedirs = false;
             return false;
         }
 
         $restricted = true;
         $basedirs = preg_split('/:|;/i', $basedir);
 
+        // Remove blanket dirs like / from here since that could cause false positives on the strpos check on the path
+        $basedirs = array_diff($basedirs, ['/', '//', '.', '..']); 
+
+        // If the only openbasedir is broad, then restricted is false
+        if (0 === count($basedirs))
+        {
+           $restricted = false; 
+        }
+
         foreach($basedirs as $basedir)
         {
-           // check realpath for symlinked shared hosts and this kind of fun, to prevent false positives
-           $realdir = trailingslashit(realpath($basedir));
-           if (! in_array($realdir, $basedirs))
+           // check realpath for symlinked shared hosts and this kind of fun, to prevent false positives\
+           // Fixes - Don't trailingslashit because it adds all paths if basedir has a config with last slashes 
+           // Fixes - Check for false on realpath. 
+           $realdir = realpath($basedir);
+           if ($realdir !== false && false === in_array($realdir, $basedirs))
            {
-             $basedirs[] = $realdir;
+             $basedirs[] = trailingslashit($realdir);
            }
         }
 
-        $this->basedirs = $basedirs;
+        self::$basedirs = $basedirs;
 
       }
 
@@ -723,7 +931,6 @@ class FileModel extends \ShortPixel\Model
      }
 
      $restricted = apply_filters('shortpixel/file/basedir_check', $restricted, $path, $basedirs);
-
      $this->is_restricted = $restricted;
 
      return $restricted;
@@ -747,9 +954,14 @@ class FileModel extends \ShortPixel\Model
 			 $site_url = str_replace('http:', '', home_url('', 'http'));
 		 }
 
+
+     // Used in cases when integrations / plugins change the home_url, such as wpml 
+     $site_url = apply_filters('shortpixel/image/file_filter_site_url', $site_url, $this);
+
      $url = str_replace(array('http:', 'https:'), '', $url);
      $fs = \wpSPIO()->filesystem();
 
+     $base_site_url = basename($site_url);
 		 // The site URL domain is included in the URL string
      if (strpos($url, $site_url) !== false)
      {
@@ -839,30 +1051,65 @@ class FileModel extends \ShortPixel\Model
 
       if (strpos($path, $uploadDir->getPath()) !== false) // If upload Dir is feature in path, consider it ok.
       {
-        return $path;
+        $fullpath = $path;
       }
-      elseif (file_exists($abspath->getPath() . $path)) // If upload dir is abspath plus return path. Exceptions.
+      elseif (file_exists($abspath->getPath() . ltrim($path, '/')) ) // If upload dir is abspath plus return path. Exceptions.
       {
-        return $abspath->getPath() . $path;
+        $fullpath = $abspath->getPath() . ltrim($path, '/');
       }
-      elseif(file_exists($uploadDir->getPath() . $path)) // This happens when upload_dir is not properly prepended in get_attachment_file due to WP errors
+      elseif(file_exists($uploadDir->getPath() . ltrim($path, '/')) ) // This happens when upload_dir is not properly prepended in get_attachment_file due to WP errors
       {
-          return $uploadDir->getPath() . $path;
+        $fullpath = $uploadDir->getPath() . ltrim($path, '/');
+      }
+      else  // Default if nothing else. 
+      {
+        /* Check if the last part of abspath and first part of path are overlapping.  This can happen at sites where the 
+        app path is relative to root, but also included in the abspath ( ie /app/etc ) on bedrock installs. Try to remove the overlap */
+        $overlap = null;
+        $abspathString = (string) $abspath;
+        $maxOverlap = min(strlen($abspathString), strlen($path));
+        for ($i = $maxOverlap; $i > 0; $i--) {
+            if (substr($abspathString, -$i) === substr($path, 0, $i)) {
+                $overlap = $i;
+                break;
+            }
+        }
+        // Combine paths, removing the overlap
+        if ($overlap !== null && is_int($overlap))
+        {
+          $fullpath = rtrim($abspathString) . substr($path, $overlap);
+        }
+        else  // just glue then. 
+        {
+          $path = ltrim($path, '/');
+          $fullpath = $abspath->getPath() . $path; 
+        }
       }
 
       // this is probably a bit of a sharp corner to take.
       // if path starts with / remove it due to trailingslashing ABSPATH
-      $path = ltrim($path, '/');
-      $fullpath = $abspath->getPath() . $path;
 
       // We can't test for file_exists here, since file_model allows non-existing files.
       // Test if directory exists, perhaps. Otherwise we are in for a failure anyhow.
       //if (is_dir(dirname($fullpath)))
-          return $fullpath;
+
+      // File is restricted is cached, otherwise leading to double check on relativepath.
+      $this->is_restricted = false; 
+      return $fullpath;
       //else
       //    return $originalPath;
   }
 
+
+
+	/**
+	 * Returns the file's Unix permission bits (masked with 0777).
+	 *
+	 * Lazily populates the cached value on first call. Callers can compare
+	 * against octal literals such as 0644 or 0755.
+	 *
+	 * @return int Permission bits.
+	 */
 	public function getPermissions()
   {
 		if (is_null($this->permissions))
@@ -871,6 +1118,16 @@ class FileModel extends \ShortPixel\Model
     return $this->permissions;
   }
 
+	/**
+	 * Sets the file's Unix permissions via chmod().
+	 *
+	 * The cached permissions value on the model is not updated — call
+	 * resetStatus() (or getPermissions() after clearing the field) if the
+	 * value needs to be read back immediately after setting.
+	 *
+	 * @param int $permissions Permission bits (e.g. 0644).
+	 * @return void
+	 */
 	// @tozo Lazy IMplementation / copy, should be brought in line w/ other attributes.
   public function setPermissions($permissions)
   {
@@ -917,6 +1174,14 @@ class FileModel extends \ShortPixel\Model
         }
     }
 
+    /**
+     * Returns a compact array of the model's key state for var_dump() and
+     * Xdebug output. Only the interesting fields (path, filename basename,
+     * directory, existence flags, virtual state) are surfaced so debug
+     * output stays readable.
+     *
+     * @return array<string, mixed>
+     */
     public function __debuginfo()
     {
        return [
@@ -928,6 +1193,7 @@ class FileModel extends \ShortPixel\Model
           'is_writable' => $this->is_writable(),
           'is_readable' => $this->is_readable(),
 					'is_virtual' => $this->is_virtual(),
+          'is_streamwrapper' => $this->is_streamwrapper(),
        ];
     }
 

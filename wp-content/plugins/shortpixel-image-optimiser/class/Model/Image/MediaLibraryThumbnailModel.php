@@ -1,7 +1,9 @@
 <?php
+declare(strict_types=1);
 
 namespace ShortPixel\Model\Image;
 
+use ShortPixel\Controller\Backup\BackupController;
 use ShortPixel\Helper\DownloadHelper as DownloadHelper;
 use ShortPixel\Helper\UtilHelper as UtilHelper;
 
@@ -11,46 +13,89 @@ if (! defined('ABSPATH')) {
 }
 
 use ShortPixel\ShortPixelLogger\ShortPixelLogger as Log;
-
 use \ShortPixel\Model\File\FileModel as FileModel;
 
-// Represent a thumbnail image / limited image in mediaLibrary.
+/**
+ * Represents a single thumbnail (or retina variant) of a Media Library attachment.
+ *
+ * A thumbnail belongs to a parent attachment (identified by $id) and to a named
+ * WordPress size (`thumbnail`, `medium`, `large`, custom sizes, or the special
+ * `original` slot). Its metadata lives on the parent attachment; loadMeta() /
+ * saveMeta() are no-ops here because MediaLibraryModel owns the persistence
+ * for the whole family.
+ *
+ * @package ShortPixel\Model\Image
+ */
 class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 {
 
+	/** @var string|null WordPress size name for this thumbnail (e.g. 'thumbnail', 'medium'). */
 	public $name;
 
-	/*  public $width;
-  public $height;
-  public $mime; */
+	/** @var string|false Reason set by preventNextTry(), or false when not prevented. */
 	protected $prevent_next_try = false;
-	protected $is_main_file = false;
-	protected $is_retina = false; // diffentiate from thumbnail / retina.
-	protected $id; // this is the parent attachment id
-	protected $size; // size name of image in WP, if applicable.
-	protected $sizeDefinition; // size width / height / crop according to WordPress
 
+	/** @var bool True when this instance represents the main attachment file rather than a real thumbnail. */
+	protected $is_main_file = false;
+
+	/** @var bool True when this instance is a retina (@2x) variant. */
+	protected $is_retina = false;
+
+
+	/** @var string Size name of the thumbnail in WordPress terms; may be 'original' for the unscaled companion. */
+	protected $size;
+
+	/** @var array|null WordPress size definition (width / height / crop) for this thumbnail. */
+	protected $sizeDefinition;
+
+	/** @var \ShortPixel\Model\Backup\BackupModel|null Cached backup model for this thumbnail. */
+	protected $backupModel;
+
+
+	/** @var string Model type marker used by BackupController / QueueController routing. */
+	protected $type = 'media';
+
+
+	/**
+	 * Constructor.
+	 *
+	 * @param string $path Absolute path to the thumbnail file on disk.
+	 * @param int    $id   Parent attachment ID.
+	 * @param string $size WordPress size name for this thumbnail.
+	 */
 	public function __construct($path, $id, $size)
 	{
 
 		parent::__construct($path);
 		$this->image_meta = new ImageThumbnailMeta();
-		$this->id = $id;
+		$this->id = (int) $id;
 		$this->imageType = self::IMAGE_TYPE_THUMB;
 		$this->size = $size;
 	}
 
 
+	/**
+	 * No-op. Thumbnail meta is loaded by the owning MediaLibraryModel and
+	 * assigned via setMetaObj(); there is no per-thumbnail persistence.
+	 *
+	 * @return void
+	 */
 	protected function loadMeta() {}
 
+	/**
+	 * No-op. Persistence is handled by MediaLibraryModel::saveMeta() for the
+	 * whole attachment family in a single write.
+	 *
+	 * @return void
+	 */
 	protected function saveMeta() {}
 
-	// Implementing this because it's abstract. Should not really be used.
-	public function getParent()
-	{
-		return $this->getMainFile()->getParent();
-	}
-
+	/**
+	 * Provide a compact representation for var_dump()/debug output that omits
+	 * the noisy parent FileModel internals.
+	 *
+	 * @return array<string, mixed>
+	 */
 	public function __debugInfo()
 	{
 		return array(
@@ -67,25 +112,59 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 		);
 	}
 
-	/** Set the meta name of thumbnail. */
+	/**
+	 * Assign the WordPress size name for this thumbnail (e.g. 'thumbnail', 'medium').
+	 *
+	 * @param string $name Size slug.
+	 * @return void
+	 */
 	public function setName($name)
 	{
 		$this->name = $name;
 	}
 
+	/**
+	 * Assign the WordPress size definition (width / height / crop flag).
+	 *
+	 * @param array $sizedef WordPress-shape size definition.
+	 * @return void
+	 */
 	public function setSizeDefinition($sizedef)
 	{
 		$this->sizeDefinition = $sizedef;
 	}
 
+	/**
+	 * Override the imageType constant assigned by the constructor
+	 * (used to promote a thumbnail into an IMAGE_TYPE_ORIGINAL or
+	 * IMAGE_TYPE_RETINA variant).
+	 *
+	 * @param int $type One of the ImageModel::IMAGE_TYPE_* constants.
+	 * @return void
+	 */
 	public function setImageType($type)
 	{
 		$this->imageType = $type;
 	}
 
+	/**
+	 * Locate the retina (@2x) companion of this thumbnail on disk and return
+	 * it as a MediaLibraryThumbnailModel, or false when none exists.
+	 *
+	 * Handles virtual (remote / stateless) sources: for those, the retina
+	 * lookup only runs when the environment allows heavy virtual functions,
+	 * because it requires translating the virtual path.
+	 *
+	 * @return MediaLibraryThumbnailModel|false
+	 */
 	public function getRetina()
 	{
 		if ($this->is_virtual()) {
+			// This function needs an hard check on file exists, which might not be wanted. 
+			// Moved - Why invoke the translate, if it's going to be false anyhow?
+			if (false === \wpSPIO()->env()->useVirtualHeavyFunctions()) {
+				return false;
+			}
 			$fs = \wpSPIO()->filesystem();
 			$filepath = apply_filters('shortpixel/file/virtual/translate', $this->getFullPath(), $this);
 			$virtualFile = $fs->getFile($filepath);
@@ -94,10 +173,7 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 			$filepath = (string) $virtualFile->getFileDir();
 			$extension = $virtualFile->getExtension();
 
-			// This function needs an hard check on file exists, which might not be wanted.
-			if (false === \wpSPIO()->env()->useVirtualHeavyFunctions()) {
-				return false;
-			}
+
 		} else {
 			$filebase = $this->getFileBase();
 			$filepath = (string) $this->getFileDir();
@@ -117,6 +193,16 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 		return false;
 	}
 
+	/**
+	 * Whether a WebP or AVIF companion still needs to be generated for this
+	 * thumbnail.
+	 *
+	 * PDFs are always excluded. Otherwise the answer is yes when the thumbnail
+	 * is processable (or already optimized) and no companion file exists yet.
+	 *
+	 * @param string $type Either 'webp' or 'avif'.
+	 * @return bool
+	 */
 	public function isFileTypeNeeded($type = 'webp')
 	{
 		// pdf extension can be optimized, but don't come with these filetypes
@@ -135,7 +221,16 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 			return false;
 	}
 
-	// @param FileDelete can be false. I.e. multilang duplicates might need removal of metadata, but not images.
+	/**
+	 * Handle deletion of this thumbnail.
+	 *
+	 * Optionally skips the physical file delete (multilingual duplicate flows
+	 * only want to reset the metadata but keep the file), then resets
+	 * image_meta to a fresh baseline appropriate for main-file vs. thumbnail.
+	 *
+	 * @param bool $fileDelete When false, skip parent::onDelete() and keep the file on disk.
+	 * @return bool Result of parent::onDelete() (or true when skipped).
+	 */
 	public function onDelete($fileDelete = true)
 	{
 		if ($fileDelete == true) {
@@ -154,20 +249,39 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 		return $bool;
 	}
 
-
-
+	/**
+	 * Assign the image_meta object from the parent MediaLibraryModel.
+	 *
+	 * Cloned so mutations on the thumbnail do not leak back into the owning
+	 * attachment's meta before saveMeta() runs.
+	 *
+	 * @param ImageThumbnailMeta $metaObj Meta object to adopt.
+	 * @return void
+	 */
 	protected function setMetaObj($metaObj)
 	{
 		$this->image_meta = clone $metaObj;
 	}
 
+	/**
+	 * Return this thumbnail's image_meta object (for MediaLibraryModel to
+	 * merge back into the attachment's meta).
+	 *
+	 * @return ImageThumbnailMeta
+	 */
 	protected function getMetaObj()
 	{
 		return $this->image_meta;
 	}
 
-	// get_path param see MediaLibraryModel
-	// This should be unused at the moment!
+	/**
+	 * Return this thumbnail's URL for the ShortPixel API.
+	 *
+	 * NOTE: Currently unused; the parent MediaLibraryModel builds a single
+	 * combined optimize-URL payload for the whole attachment family.
+	 *
+	 * @return string|false URL, or false when not processable.
+	 */
 	public function getOptimizeUrls()
 	{
 		if (! $this->isProcessable())
@@ -182,6 +296,18 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 		return $url;
 	}
 
+	/**
+	 * Resolve the public URL of this thumbnail.
+	 *
+	 * The 'original' size uses wp_get_original_image_url(). Unlisted (extra)
+	 * thumbnails resolve via pathToUrl(). Standard thumbnails try
+	 * image_get_intermediate_size() first, then fall back to reconstructing
+	 * the URL from the main attachment URL when third-party filters (e.g.
+	 * WooCommerce) rewrite it. The final URL is passed through checkURL()
+	 * for normalization.
+	 *
+	 * @return string|false Public URL, or false when it cannot be resolved.
+	 */
 	public function getURL()
 	{
 		$fs = \wpSPIO()->filesystem();
@@ -193,7 +319,6 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 		} else {
 			// We can't trust higher lever function, or any WP functions.  I.e. Woocommerce messes with the URL's if they like so.
 			// So get it from intermediate and if that doesn't work, default to pathToUrl - better than nothing.
-			// https://app.asana.com/0/1200110778640816/1202589533659780
 			$size_array = image_get_intermediate_size($this->id, $this->size);
 
 			if ($size_array === false || ! isset($size_array['url'])) {
@@ -204,7 +329,7 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 				if (strpos($url, $this->getFileName()) === false) {
 					// Taken from image_get_intermediate_size if somebody still messes with the filters.
 					$mainurl = wp_get_attachment_url($this->id);
-					$url = path_join(dirname($mainurl), $this->getFileName());
+					$url = path_join(dirname((string) $mainurl), $this->getFileName());
 				}
 			} else {
 				return false;
@@ -214,52 +339,64 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 		return $this->fs()->checkURL($url);
 	}
 
-	// Just a placeholder for abstract, shouldn't do anything.
+	/**
+	 * Placeholder implementation of the abstract getImprovements().
+	 *
+	 * Thumbnails do not carry their own per-thumbnail improvement array;
+	 * this simply delegates to the parent's (equally-unused) implementation.
+	 *
+	 * @return mixed
+	 */
 	public function getImprovements()
 	{
 		return parent::getImprovements();
 	}
 
 
-	public function getBackupFileName()
-	{
-		$mainFile = ($this->is_main_file) ? $this : $this->getMainFile();
-		if (false == $mainFile) {
-			return parent::getBackupFileName();
-		}
 
-		if ($mainFile->getMeta()->convertMeta()->getReplacementImageBase() !== false) {
-			if ($this->is_main_file)
-				return $mainFile->getMeta()->convertMeta()->getReplacementImageBase() . '.' . $this->getExtension();
-			else {
-				//					 $fileBaseNoSize =
-				$name = str_replace($mainFile->getFileBase(), $mainFile->getMeta()->convertMeta()->getReplacementImageBase(), $this->getFileName());
-
-				return $name;
-			}
-		}
-
-		return parent::getBackupFileName();
-	}
-
-
+	/**
+	 * Record a reason to skip the next auto-retry of this thumbnail.
+	 *
+	 * @param string $reason Human-readable reason surfaced by isOptimizePrevented() on the main file.
+	 * @return void
+	 */
 	protected function preventNextTry($reason = '')
 	{
 		$this->prevent_next_try = $reason;
 	}
 
-	// Don't ask thumbnails this, only the main image
+	/**
+	 * Thumbnails do not carry a prevent flag of their own — the answer is
+	 * always false. The main-file MediaLibraryModel owns this state.
+	 *
+	 * @return false
+	 */
 	public function isOptimizePrevented()
 	{
 		return false;
 	}
 
-	// Don't ask thumbnails this, only the main image
+	/**
+	 * Thumbnails do not carry a prevent flag of their own — nothing to reset.
+	 *
+	 * @return null
+	 */
 	public function resetPrevent()
 	{
 		return null;
 	}
 
+	/**
+	 * isProcessable() variant that respects the "process thumbnails" global
+	 * setting.
+	 *
+	 * When thumbnail processing is disabled, all thumbnails become
+	 * unprocessable (P_EXCLUDE_SIZE) *except* the main file and the original
+	 * unscaled companion, which are always allowed. Otherwise defers to the
+	 * standard isProcessable() logic.
+	 *
+	 * @return bool
+	 */
 	protected function isThumbnailProcessable()
 	{
 		// if thumbnail processing is off, thumbs are never processable.
@@ -275,9 +412,14 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 		}
 	}
 
-	/** Function to check if said thumbnail is a WP-native or something SPIO added as unlisted
+	/**
+	 * Whether this thumbnail is one SPIO discovered on disk (unlisted) rather
+	 * than one WordPress registered natively.
 	 *
+	 * Unlisted thumbnails carry a `file` value on their meta object; native
+	 * ones do not.
 	 *
+	 * @return bool
 	 */
 	protected function isUnlisted()
 	{
@@ -287,9 +429,15 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 			return false;
 	}
 
-
-
-	// !Important . This doubles as  checking excluded image sizes.
+	/**
+	 * isSizeExcluded() with the additional "excluded image sizes" list check.
+	 *
+	 * When the current thumbnail's size name is in $settings->excludeSizes,
+	 * mark it as P_EXCLUDE_SIZE and return true. Otherwise defer to the
+	 * parent implementation, which handles size-range exclusion rules.
+	 *
+	 * @return bool
+	 */
 	protected function isSizeExcluded()
 	{
 
@@ -305,9 +453,15 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 		return $bool;
 	}
 
-
-
-
+	/**
+	 * isProcessableFileType() with the "process thumbnails" gate applied.
+	 *
+	 * When processThumbnails is disabled and this instance is not the main
+	 * file, WebP / AVIF variants are also disabled for it.
+	 *
+	 * @param string $type Either 'webp' or 'avif'.
+	 * @return bool
+	 */
 	public function isProcessableFileType($type = 'webp')
 	{
 		// Prevent webp / avif processing for thumbnails if this is off. Exclude main file
@@ -317,6 +471,15 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 		return parent::isProcessableFileType($type);
 	}
 
+	/**
+	 * Return the exclusion patterns filtered for this thumbnail's context.
+	 *
+	 * Passes the thumbnail's size name and whether it is a thumbnail (as
+	 * opposed to the main file) into UtilHelper::getExclusions() so it can
+	 * evaluate thumb-specific rules.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	protected function getExcludePatterns()
 	{
 		$args = array(
@@ -326,66 +489,30 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 		);
 
 		// @todo Find a way to cache IsProcessable perhaps due to amount of checks being done.  Should be release in flushOptimizeCache or elsewhere (?)
-
-		//    $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 10);
-
 		$patterns = UtilHelper::getExclusions($args);
-		//  echo "<PRE>"; print_r($args); print_r($patterns); echo "</PRE>";
 		return $patterns;
 	}
 
+	/**
+	 * Whether the "process thumbnails" setting is disabled globally.
+	 *
+	 * @return bool True when thumbnails should be skipped.
+	 */
 	protected function excludeThumbnails()
 	{
 		return (! \wpSPIO()->settings()->processThumbnails);
 	}
 
-	public function hasBackup($args = array())
-	{
-		$defaults = array(
-			'forceConverted' => false,
-			'noConversionCheck' => false,  // do not check on mainfile, this loops when used in loadMeta / legacyConversion
-		);
-		$args = wp_parse_args($args, $defaults);
 
-		// @todo This can probably go.
-		if (true === $args['noConversionCheck']) {
-			return parent::hasBackup();
-		}
-
-		$mainFile = ($this->is_main_file) ? $this : $this->getMainFile();
-		if (false == $mainFile) {
-			return parent::hasBackup();
-		}
-
-		// When main file and converted and omitBackup is true ( only original backup ) and not forced.
-		$loadRegular = (false === $mainFile->getMeta()->convertMeta()->isConverted() ||
-			false === $mainFile->getMeta()->convertMeta()->omitBackup()) && false === $args['forceConverted'];
-
-		if (true === $loadRegular) {
-			return parent::hasBackup();
-		} else {
-			$directory = $this->getBackupDirectory();
-			$converted_ext = $mainFile->getMeta()->convertMeta()->getFileFormat();
-
-			if (! $directory)
-				return false;
-
-
-			$backupFile =  $directory . $this->getFileBase() . '.' . $converted_ext;
-
-			// Issue with PNG not being scaled on the main file.
-			if (! file_exists($backupFile) && $mainFile->isScaled()) {
-				$backupFile = $directory . $mainFile->getOriginalFile()->getFileBase() . '.' . $converted_ext;
-			}
-			if (file_exists($backupFile) && ! is_dir($backupFile))
-				return true;
-			else {
-				return false;
-			}
-		}
-	}
-
-	public function hasDBRecord()
+	/**
+	 * Check whether a shortpixel_postmeta row exists for this thumbnail.
+	 *
+	 * Used to distinguish thumbnails SPIO has already tracked from ones it
+	 * has never seen.
+	 *
+	 * @return bool
+	 */
+	public function hasDBRecord() : bool
 	{
 		global $wpdb;
 
@@ -399,9 +526,21 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 		} elseif (is_numeric($id)) {
 			return true;
 		}
+
+		return false; 
 	}
 
-	public function restore()
+	/**
+	 * Restore this thumbnail from its backup.
+	 *
+	 * For virtual files, first translates the virtual path to a real one so
+	 * the restore can write locally. On success, resets image_meta — but
+	 * preserves convertMeta for main files whose converted variant is being
+	 * kept (isConverted + not omitBackup).
+	 *
+	 * @return bool True on successful restore, false otherwise.
+	 */
+	public function restore() : bool
 	{
 		if ($this->is_virtual()) {
 			$fs = \wpSPIO()->filesystem();
@@ -427,60 +566,31 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 
 				$this->image_meta = $imageMeta;
 			} else {
+				// Keep the unlisted marker, so the thumbnail isn't taken for a WordPress size after the reset.
+				$unlisted_file = $this->getMeta('file');
 				$this->image_meta = new ImageThumbNailMeta();
+				$this->image_meta->file = $unlisted_file;
 			}
 		}
 
 		return $bool;
 	}
 
-	/** Tries to retrieve an *existing* BackupFile. Returns false if not present.
-	 * This file might not be writable.
-	 * To get writable directory reference to backup, use FileSystemController
+
+	/**
+	 * Ensure a virtual (remote / stateless) file is available locally so a
+	 * backup can be created from it.
+	 *
+	 * For real files this is a no-op. For virtual ones the method translates
+	 * the virtual path and, depending on the virtual_status, either accepts
+	 * an existing local copy, downloads the remote file via DownloadHelper,
+	 * or treats a stateless location as ready. On failure it calls
+	 * preventNextTry() to avoid retry storms and records an error message.
+	 *
+	 * @return bool True when a local file is available (or the source was
+	 *              already real); false when the download failed.
 	 */
-	public function getBackupFile($args = array())
-	{
-
-		$defaults = array(
-			'forceConverted' => false,
-			'noConversionCheck' => false,  // do not check on mainfile, this loops when used in loadMeta / legacyConversion
-		);
-		$args = wp_parse_args($args, $defaults);
-
-		if (true === $args['noConversionCheck']) {
-			return parent::getBackupFile();
-		}
-
-		$mainFile = ($this->is_main_file) ? $this : $this->getMainFile();
-		if (false == $mainFile) {
-			return parent::getBackupFile();
-		}
-		// When main file and converted and omitBackup is true ( only original backup ) and not forced.
-		$loadRegular = (false === $mainFile->getMeta()->convertMeta()->isConverted() ||
-			false === $mainFile->getMeta()->convertMeta()->omitBackup()) && false === $args['forceConverted'];
-
-		if (true === $loadRegular) {
-			return parent::getBackupFile();
-		} else {
-			if ($this->hasBackup($args)) {
-
-				$directory = $this->getBackupDirectory();
-				$converted_ext = $mainFile->getMeta()->convertMeta()->getFileFormat();
-
-				$backupFile = $directory . $this->getFileBase() . '.' . $converted_ext;
-
-				/* Because WP doesn't support big PNG with scaled for some reason, it's possible it doesn't create them. Which means we end up with a scaled images without backup */
-				if (! file_exists($backupFile) && $mainFile->isScaled()) {
-					$backupFile = $directory . $mainFile->getOriginalFile()->getFileBase() . '.' . $converted_ext;
-				}
-
-				return new FileModel($backupFile);
-			} else
-				return false;
-		}
-	}
-
-	protected function createBackup()
+	public function checkVirtualForBackup() : bool
 	{
 		if ($this->is_virtual()) // download remote file to backup.
 		{
@@ -499,11 +609,11 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 					$fileExists = false;
 				}
 
-				if (false === $fileExists) {
+			if (false === $fileExists) {
 					$downloadHelper = DownloadHelper::getInstance();
 					$url = $this->getURL();
 					$result = $downloadHelper->downloadFile($url, array('destinationPath' => $filepath));
-				}
+			}
 			} elseif ($this->virtual_status == self::$VIRTUAL_STATELESS) {
 				$result = $filepath;
 			} else {
@@ -528,13 +638,7 @@ class MediaLibraryThumbnailModel extends \ShortPixel\Model\Image\ImageModel
 			$this->setVirtualToReal($filepath);
 		}
 
-		return parent::createBackup();
+		return true; 
 	}
 
-	// @todo This is a breach of pattern to realize checking for changes to the main image path on conversion / duplicates.
-	private function getMainFile()
-	{
-		$fs = \wpSPIO()->filesystem();
-		return $fs->getMediaImage($this->id, true, true);
-	}
 } // class

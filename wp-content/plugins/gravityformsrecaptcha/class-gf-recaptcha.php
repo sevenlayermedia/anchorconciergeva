@@ -13,6 +13,7 @@ use GFFormDisplay;
 use GFFormsModel;
 use Gravity_Forms\Gravity_Forms\Honeypot;
 use Gravity_Forms\Gravity_Forms_RECAPTCHA\Settings;
+use WP_Error;
 
 // Include the Gravity Forms Add-On Framework.
 GFForms::include_addon_framework();
@@ -39,7 +40,22 @@ class GF_RECAPTCHA extends GFAddOn {
 	 *
 	 * @since 2.1
 	 */
-    const POLICY_REAUTH_REQUIRED = 'disconnected (reauthentication required)';
+	const POLICY_REAUTH_REQUIRED = 'disconnected (reauthentication required)';
+
+	/**
+	 * The status used to indicate that the v2 connection type was active when the entry was saved. reCAPTCHA v2
+	 * does not produce a score, so this distinguishes v2 entries from genuine disconnected/error states.
+	 *
+	 * @since 2.2.3
+	 */
+	const NO_SCORE_FOR_V2 = 'not_applicable_v2';
+
+	/**
+	 * The entry score status used when reCAPTCHA validation is bypassed due to an API error.
+	 *
+	 * @since 2.2.3
+	 */
+	const VALIDATION_BYPASSED = 'validation_bypassed';
 
 	/**
 	 * Contains an instance of this class, if available.
@@ -199,6 +215,7 @@ class GF_RECAPTCHA extends GFAddOn {
 	 * disabled (quota limit): reCAPTCHA API quota limit hit.
 	 * disabled (token refresh in progress): Another settings page view or form submission was refreshing the Enterprise auth token.
 	 * disabled (token refresh failed): The request to refresh the Enterprise auth token failed.
+	 * not_applicable_v2: The v2 connection type was active, so no score was generated.
 	 *
 	 * @var array
 	 */
@@ -209,6 +226,8 @@ class GF_RECAPTCHA extends GFAddOn {
 		'disabled (token refresh in progress)',
 		'disabled (token refresh failed)',
 		self::POLICY_REAUTH_REQUIRED,
+		self::NO_SCORE_FOR_V2,
+		self::VALIDATION_BYPASSED,
 	);
 
 	/**
@@ -243,6 +262,7 @@ class GF_RECAPTCHA extends GFAddOn {
 	public function pre_init() {
 		require_once plugin_dir_path( __FILE__ ) . '/includes/settings/class-plugin-settings.php';
 		require_once plugin_dir_path( __FILE__ ) . '/includes/class-gf-field-recaptcha.php';
+		require_once plugin_dir_path( __FILE__ ) . '/includes/class-gf-field-recaptcha-checkbox.php';
 		require_once plugin_dir_path( __FILE__ ) . '/includes/class-recaptcha-api.php';
 		require_once plugin_dir_path( __FILE__ ) . '/includes/class-token-verifier.php';
 
@@ -302,20 +322,21 @@ class GF_RECAPTCHA extends GFAddOn {
 		add_action( 'gform_preview_init', array( $this, 'maybe_enqueue_recaptcha_script' ) );
 
 		// Add Recaptcha field to the form output.
-		add_filter( 'gform_form_tag', array( $this, 'add_recaptcha_input' ), 50, 2  );
+		add_filter( 'gform_pre_render', array( $this, 'maybe_adjust_form_fields' ), 1 );
+		add_filter( 'gform_form_tag', array( $this, 'add_recaptcha_input' ), 50, 2 );
+		add_filter( 'gform_pre_validation', array( $this, 'maybe_adjust_form_fields' ), 1 );
+		add_filter( 'gform_validation', array( $this, 'validate_submission' ), 19 );
+		add_filter( 'gform_entry_is_spam', array( $this, 'check_for_spam_entry' ), 50, 3 );
 
 		// Register a custom metabox for the entry details page.
 		add_filter( 'gform_entry_detail_meta_boxes', array( $this, 'register_meta_box' ), 10, 3 );
 
-		add_filter( 'gform_entry_is_spam', array( $this, 'check_for_spam_entry' ), 50, 3 );
-		add_filter( 'gform_validation', array( $this, 'validate_submission' ), 19 );
-
+		add_filter( 'gform_field_sidebar_messages', array( $this, 'filter_captcha_sidebar_message' ), 10, 2 );
 		add_filter( 'gform_field_content', array( $this, 'update_captcha_field_settings_link' ), 10, 2 );
 		add_filter( 'gform_incomplete_submission_pre_save', array( $this, 'add_recaptcha_v3_input_to_draft' ), 10, 3 );
 
 		// Catch the ajax call to remove the reCAPTCHA quota notice.
 		add_action( 'wp_ajax_gf_recaptcha_quota_notice', array( $this, 'gf_recaptcha_quota_notice_dismiss' ), 10, 0 );
-
 	}
 
 	/**
@@ -358,6 +379,31 @@ class GF_RECAPTCHA extends GFAddOn {
 		add_action( 'wp_ajax_disconnect_recaptcha', array( $this, 'ajax_disconnect_recaptcha' ) );
 		add_action( 'wp_ajax_get_enterprise_site_keys', array( $this, 'ajax_get_enterprise_site_keys' ) );
 		add_action( 'wp_ajax_save_recaptcha_enterprise_data', array( $this, 'ajax_save_recaptcha_enterprise_data' ) );
+	}
+
+	/**
+	 * Enqueues the add-on scripts.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @param array|string $form    The current form.
+	 * @param bool         $is_ajax Indicates if Ajax is enabled for the form.
+	 *
+	 * @return void
+	 */
+	public function enqueue_scripts( $form = '', $is_ajax = false ) {
+		parent::enqueue_scripts( $form, $is_ajax );
+
+		if ( empty( $form ) || $this->is_form_editor() || GFCommon::is_entry_detail() || ! $this->has_enterprise_checkbox_key() || ! $this->requires_recaptcha_script() ) {
+			return;
+		}
+
+		$fields = GFAPI::get_fields_by_type( $form, array( 'recaptcha_checkbox' ) );
+		if ( empty( $fields ) ) {
+			return;
+		}
+
+		$this->enqueue_enterprise_recaptcha_script();
 	}
 
 	/**
@@ -492,6 +538,17 @@ class GF_RECAPTCHA extends GFAddOn {
 	}
 
 	/**
+	 * Hidden flag used by JS to detect the connection type setup screen.
+	 *
+	 * @since 2.2.3
+	 *
+	 * @return void
+	 */
+	public function settings_recaptcha_setup() {
+		echo '<input type="hidden" id="recaptcha_setup" value="recaptcha_setup" />';
+	}
+
+	/**
 	 * Setting for the disconnect button.
 	 *
 	 * @since 1.7.0
@@ -572,7 +629,7 @@ class GF_RECAPTCHA extends GFAddOn {
 					<div class="gform-alert gform-alert--error" data-js="gform-alert">
 						<span class="gform-alert__icon gform-icon gform-icon--circle-close" aria-hidden="true"></span>
 						<div class="gform-alert__message-wrap">
-							<p class="gform-alert__message">' . $message . '</p>
+							<p class="gform-alert__message">' . wp_kses_post( $message ) . '</p>
 						</div>
 					</div>
 				</div>';
@@ -582,6 +639,7 @@ class GF_RECAPTCHA extends GFAddOn {
 	 * Setting to display the reCAPTCHA Enterprise fields.
 	 *
 	 * @since 1.7.0
+	 * @since 2.2.0 Updated to include the key type in the option label.
 	 *
 	 * @return false|void
 	 */
@@ -657,22 +715,34 @@ class GF_RECAPTCHA extends GFAddOn {
 				$html  = '<div class="gform-settings-field__header"><label for="recaptcha-site-keys" class="gform-settings-label">' . esc_html__( 'Enterprise Site Key', 'gravityformsrecaptcha' ) . '</label></div>';
 				$html .= '<select name="recaptcha-site-keys">';
 				$html .= '<option value="">' . esc_html__( 'Select a site key', 'gravityformsrecaptcha' ) . '</option>';
-				if ( rgar( $site_keys, 'keys' ) ) {
-					foreach ( rgar( $site_keys, 'keys' ) as $site_key ) {
-						$current_site_key_name = basename( $site_key['name'] );
-						if ( $current_site_key === $current_site_key_name ) {
+
+				$keys = rgar( $site_keys, 'keys' );
+				if ( ! empty( $keys ) ) {
+					$supported_types = $this->get_supported_enterprise_int_types();
+
+					foreach ( $keys as $site_key ) {
+						$type = rgars( $site_key, 'webSettings/integrationType' );
+						if ( ! array_key_exists( $type, $supported_types ) ) {
+							continue;
+						}
+
+						$key = basename( $site_key['name'] );
+
+						if ( $current_site_key === $key ) {
 							$is_site_key_selected = 'selected';
 						} else {
 							$is_site_key_selected = '';
 						}
 						$html .= sprintf(
-							'<option value="%1$s" data-site-key-display-name="%2$s" %3$s>%2$s</option>',
-							esc_attr( basename( $site_key['name'] ) ),
-							esc_attr( $site_key['displayName'] ),
-							$is_site_key_selected
+							'<option value="%1$s" data-site-key-display-name="%2$s" data-site-key-type="%4$s" %3$s>%2$s</option>',
+							esc_attr( $key ),
+							esc_html( sprintf( '%s (%s)', $site_key['displayName'], $supported_types[ $type ] ) ),
+							$is_site_key_selected,
+							$type
 						);
 					}
 				}
+
 				$html .= '</select>';
 				echo '<div id="recaptcha-site-keys">' . $html . '</div>';
 			}
@@ -718,6 +788,11 @@ class GF_RECAPTCHA extends GFAddOn {
 	 * @param array $settings The settings to update.
 	 */
 	public function update_plugin_settings( $settings ) {
+		$renderer       = $this->get_settings_renderer();
+		$refresh_fields = $renderer
+			&& \Gravity_Forms\Gravity_Forms\Settings\Settings::is_save_postback()
+			&& ! $this->get_connection_type()
+			&& in_array( rgar( $settings, 'connection_type' ), array( 'v2', 'classic' ), true );
 
 		if ( $this->get_connection_type() !== 'enterprise' ) {
 			$this->plugin_settings->update_settings( $settings );
@@ -730,6 +805,12 @@ class GF_RECAPTCHA extends GFAddOn {
 			}
 
 			parent::update_plugin_settings( $settings );
+		}
+
+		// The renderer was initialized with legacy fields before this save changed the connection type.
+		if ( $refresh_fields ) {
+			$sections = $this->prepare_settings_sections( $this->plugin_settings_fields(), 'plugin_settings' );
+			$renderer->set_fields( $sections );
 		}
 	}
 
@@ -783,9 +864,10 @@ class GF_RECAPTCHA extends GFAddOn {
 	}
 
 	/**
-	 * Add the recaptcha input to the form.
+	 * Add the input to the form for the score type reCAPTCHA key.
 	 *
 	 * @since 1.1
+	 * @since 2.2.3 Updated to handle global enablement.
 	 *
 	 * @param string $form_tag The form tag.
 	 * @param array  $form     The form array.
@@ -793,7 +875,15 @@ class GF_RECAPTCHA extends GFAddOn {
 	 * @return string
 	 */
 	public function add_recaptcha_input( $form_tag, $form ) {
-		if ( empty( $form_tag ) || $this->is_disabled_by_form_setting( $form ) || ! $this->initialize_api( false ) ) {
+		if ( empty( $form_tag ) ) {
+			return $form_tag;
+		}
+
+		if ( $this->is_disabled_by_form_setting( $form ) ) {
+			return $form_tag;
+		}
+
+		if ( ! $this->initialize_api( false ) ) {
 			return $form_tag;
 		}
 
@@ -803,29 +893,64 @@ class GF_RECAPTCHA extends GFAddOn {
 	// # FORM SETTINGS
 
 	/**
+	 * Overrides the add-on framework's form settings registration.
+	 *
+	 * The v2 settings allow users to add a specific captcha field to their form, whereas both v3 classic and v3
+	 * enterprise insert a global script that must be applied across the entire site. If the user has configured v2
+	 * then the form settings for enabling reCAPTCHA don't apply and should not be displayed.
+	 *
+	 * @since 2.2.3
+	 *
+	 * @return void
+	 */
+	public function form_settings_init() {
+		if ( $this->get_connection_type() === 'v2' ) {
+			return;
+		}
+
+		parent::form_settings_init();
+	}
+
+	/**
 	 * Register a form settings tab for reCAPTCHA v3.
 	 *
+	 * If the form settings have already been saved using the 'disable-recaptchav3' field, this handles flipping the
+	 * polarity of the setting and uses it for the default value of the toggle field.
+	 *
 	 * @since 1.0
+	 * @since 2.2.3 Changed field to an enablement toggle.
 	 *
 	 * @param array $form The form data.
 	 *
 	 * @return array
 	 */
 	public function form_settings_fields( $form ) {
+		$settings = $this->get_form_settings( $form );
+
+		$default = $this->is_globally_enabled() ? '1' : '0';
+
+		// If the user has already saved the "disable reCAPTCHA on this form" setting, use it as the field value.
+		$old_value = ( is_array( $settings ) && array_key_exists( 'disable-recaptchav3', $settings ) )
+			? $settings['disable-recaptchav3']
+			: null;
+
+		// Flip the value since we're now using an "enable" toggle and use it as the field default.
+		if ( $old_value !== null ) {
+			$default = $old_value === '1' ? '0' : '1';
+		}
+
 		return array(
 			array(
 				'title'  => 'reCAPTCHA Settings',
 				'fields' => array(
 					array(
-						'type'    => 'checkbox',
-						'name'    => 'disable-recaptchav3',
-						'choices' => array(
-							array(
-								'name'          => 'disable-recaptchav3',
-								'label'         => __( 'Disable reCAPTCHA v3 for this form.', 'gravityformsrecaptcha' ),
-								'default_value' => 0,
-							),
-						),
+						'type'          => 'toggle',
+						'name'          => 'enable-recaptchav3',
+						'label'         => esc_html__( 'Enable reCAPTCHA for this form', 'gravityformsrecaptcha' ),
+						'default_value' => $default,
+						'save_callback' => function ( $field, $value ) {
+							return $value === '' ? '0' : $value;
+						},
 					),
 				),
 			),
@@ -882,12 +1007,13 @@ class GF_RECAPTCHA extends GFAddOn {
 	 * @since 1.0
 	 * @since 1.7.0 Separate methods for initialize enterprise and classic APIs.
 	 * @since 1.8.0 Added the optional $refresh_token param.
+	 * @since 2.2.0  Changed to public.
 	 *
 	 * @param bool $refresh_token Indicates if the auth token should be refreshed.
 	 *
 	 * @return bool
 	 */
-	private function initialize_api( $refresh_token = true ) {
+	public function initialize_api( $refresh_token = true ) {
 		static $result = null;
 
 		if ( is_bool( $result ) ) {
@@ -1093,7 +1219,7 @@ class GF_RECAPTCHA extends GFAddOn {
 	 * @see GF_RECAPTCHA::init()
 	 */
 	public function maybe_enqueue_recaptcha_script() {
-		if ( ! $this->requires_recaptcha_script() ) {
+		if ( ! $this->requires_recaptcha_script() || ( $this->has_enterprise_checkbox_key() && ! $this->is_plugin_settings( $this->get_slug() ) ) ) {
 			return;
 		}
 
@@ -1134,21 +1260,15 @@ class GF_RECAPTCHA extends GFAddOn {
 	 * Enqueues our frontend script that handles executing the external script and hiding the badge.
 	 *
 	 * @since 1.8.0
+	 * @since Removed the legacy script used by old GF versions.
 	 *
 	 * @return void
 	 */
 	private function enqueue_frontend_script() {
-		$frontend_script_name = version_compare( GFForms::$version, '2.9.0-dev-1', '<' ) ? 'frontend-legacy' : 'frontend';
-		$deps                 = array( "{$this->asset_prefix}recaptcha" );
-
-		if ( $frontend_script_name === 'frontend-legacy' ) {
-			$deps[] = 'jquery';
-		}
-
 		wp_enqueue_script(
-			$this->asset_prefix . $frontend_script_name,
-			$this->get_script_url( $frontend_script_name ),
-			$deps,
+			$this->asset_prefix . 'frontend',
+			$this->get_script_url( 'frontend' ),
+			array( "{$this->asset_prefix}recaptcha" ),
 			$this->_version,
 			$this->get_enqueue_script_args()
 		);
@@ -1176,13 +1296,22 @@ class GF_RECAPTCHA extends GFAddOn {
 	 * submission.
 	 *
 	 * @since 1.8.0
+	 * @since 2.2.0 Updated to support checkbox type keys.
 	 */
 	private function enqueue_enterprise_recaptcha_script() {
-		$script_url = add_query_arg(
-			'render',
-			$this->plugin_settings->get_recaptcha_key( 'site_key_v3_enterprise' ),
-			'https://www.google.com/recaptcha/enterprise.js'
-		);
+		$type = $this->plugin_settings->get_recaptcha_key( 'site_key_type_v3_enterprise' );
+		$key  = $this->plugin_settings->get_recaptcha_key( 'site_key_v3_enterprise' );
+
+		if ( $type === 'CHECKBOX' ) {
+			$query_args = array(
+				'render' => 'explicit',
+				'onload' => 'gravityformsrecaptchaRenderCheckboxes',
+			);
+		} else {
+			$query_args = array( 'render' => $key );
+		}
+
+		$script_url = add_query_arg( $query_args, 'https://www.google.com/recaptcha/enterprise.js' );
 
 		wp_enqueue_script(
 			"{$this->asset_prefix}recaptcha",
@@ -1193,8 +1322,9 @@ class GF_RECAPTCHA extends GFAddOn {
 		);
 
 		$strings                    = $this->localize_script_common_strings();
-		$strings['site_key']        = $this->plugin_settings->get_recaptcha_key( 'site_key_v3_enterprise' );
+		$strings['site_key']        = $key;
 		$strings['connection_type'] = 'enterprise';
+		$strings['key_type']        = $type;
 		$strings['ajaxurl']         = admin_url( 'admin-ajax.php' );
 
 		wp_localize_script(
@@ -1258,7 +1388,8 @@ class GF_RECAPTCHA extends GFAddOn {
 	 * Save the Recaptcha metadata values to the entry.
 	 *
 	 * @since 1.0
-	 * @since 2.0 Updated to save the Enterprise assessment ID, if available.
+	 * @since 2.0  Updated to save the Enterprise assessment ID, if available.
+	 * @since 2.2.3 Added a distinct status for when the v2 connection type is active.
 	 *
 	 * @see   GF_RECAPTCHA::get_entry_meta()
 	 *
@@ -1281,6 +1412,12 @@ class GF_RECAPTCHA extends GFAddOn {
 		$entry_id = rgar( $entry, 'id' );
 		$form_id  = rgar( $form, 'id' );
 
+		if ( $this->get_connection_type() === 'v2' ) {
+			$this->log_debug( __METHOD__ . sprintf( '(): Not saving score for entry #%d for form #%d; v2 connection type is active.', $entry_id, $form_id ) );
+
+			return self::NO_SCORE_FOR_V2;
+		}
+
 		if ( $this->is_disabled_by_form_setting( $form ) ) {
 			$this->log_debug( __METHOD__ . sprintf( '(): Not saving score for entry #%d for form #%d; disabled via setting.', $entry_id, $form_id ) );
 
@@ -1291,6 +1428,19 @@ class GF_RECAPTCHA extends GFAddOn {
 			$this->log_debug( __METHOD__ . sprintf( '(): Not saving score for entry #%d for form #%d; disabled due to API quota limit.', $entry_id, $form_id ) );
 
 			return 'disabled (quota limit)';
+		}
+
+		if ( $this->is_disabled_by_validation_bypassed() ) {
+			$this->log_debug(
+				__METHOD__ . sprintf(
+					'(): Not saving score for entry #%d for form #%d; validation was bypassed due to an API error.',
+					$entry_id,
+					$form_id
+				)
+			);
+
+			$this->add_note( $entry_id, esc_html__( 'reCAPTCHA validation was bypassed due to an API error.', 'gravityformsrecaptcha' ) );
+			return self::VALIDATION_BYPASSED;
 		}
 
 		if ( ! $this->initialize_api() ) {
@@ -1407,7 +1557,13 @@ class GF_RECAPTCHA extends GFAddOn {
 		$this->log_debug( __METHOD__ . '(): Is submission considered spam? ' . ( $is_spam ? 'Yes.' : 'No.' ) );
 
 		if ( $is_spam ) {
-			GFCommon::set_spam_filter( absint( rgar( $form, 'id' ) ), $this->get_short_title(), '' );
+			// translators: %1$s: The reCAPTCHA score for the entry. %2$s: The threshold at the time the entry was marked as spam.
+			$reason = sprintf(
+				esc_html__( 'Score of %1$s is less than or equal to the threshold of %2$s.', 'gravityformsrecaptcha' ),
+				$this->get_score_from_entry( $entry ),
+				$this->get_spam_score_threshold( $form )
+			);
+			GFCommon::set_spam_filter( absint( rgar( $form, 'id' ) ), $this->get_short_title(), $reason );
 		}
 
 		return $is_spam;
@@ -1425,7 +1581,7 @@ class GF_RECAPTCHA extends GFAddOn {
 	 * @return bool
 	 */
 	public function is_spam_submission( $form, $entry = array() ) {
-		if ( $this->should_skip_validation( $form ) || $this->is_disabled_by_quota_limit() ) {
+		if ( $this->should_skip_validation( $form ) || $this->is_disabled_by_quota_limit() || $this->is_disabled_by_validation_bypassed() ) {
 			$this->log_debug( __METHOD__ . '(): Score check skipped.' );
 
 			return false;
@@ -1481,6 +1637,8 @@ class GF_RECAPTCHA extends GFAddOn {
 			'disabled (token refresh in progress)' => __( 'Disabled (token refresh in progress)', 'gravityformsrecaptcha' ),
 			'disabled (token refresh failed)'      => __( 'Disabled (token refresh failed)', 'gravityformsrecaptcha' ),
 			self::POLICY_REAUTH_REQUIRED           => __( 'Disconnected (reauthentication required)', 'gravityformsrecaptcha' ),
+			self::NO_SCORE_FOR_V2                  => __( 'Not Applicable (v2)', 'gravityformsrecaptcha' ),
+			self::VALIDATION_BYPASSED              => __( 'Validation bypassed', 'gravityformsrecaptcha' ),
 		);
 
 		return rgar( $states, $meta_value, $meta_value );
@@ -1490,16 +1648,25 @@ class GF_RECAPTCHA extends GFAddOn {
 	 * The score that determines whether the entry is spam.
 	 *
 	 * @since 1.0
+	 * @since 2.2.2 Added static caching.
 	 *
 	 * @return float
 	 */
 	private function get_spam_score_threshold( $form ) {
+		static $thresholds = array();
+
+		$form_id = absint( rgar( $form, 'id' ) );
+
+		if ( isset( $thresholds[ $form_id ] ) ) {
+			return $thresholds[ $form_id ];
+		}
+
 		$threshold = (float) $this->get_plugin_setting( 'score_threshold_v3' );
 		if ( empty( $threshold ) ) {
 			$threshold = 0.5;
 		}
 
-		$gform_recaptcha_spam_score_threshold_args = array( 'gform_recaptcha_spam_score_threshold', rgar( $form, 'id' ) );
+		$gform_recaptcha_spam_score_threshold_args = array( 'gform_recaptcha_spam_score_threshold', $form_id );
 		if ( gf_has_filter( $gform_recaptcha_spam_score_threshold_args ) ) {
 			$this->log_debug( __METHOD__ . '(): Executing functions hooked to gform_recaptcha_spam_score_threshold.' );
 			/**
@@ -1515,21 +1682,55 @@ class GF_RECAPTCHA extends GFAddOn {
 		}
 
 		$this->log_debug( __METHOD__ . '(): ' . $threshold );
+		$thresholds[ $form_id ] = $threshold;
 
 		return $threshold;
+	}
+
+	/**
+	 * Determine whether reCAPTCHA is enabled globally.
+	 *
+	 * @since 2.2.3
+	 *
+	 * @return bool True unless the global setting is explicitly off.
+	 */
+	private function is_globally_enabled() {
+		return $this->get_plugin_setting( 'global' ) !== '0';
 	}
 
 	/**
 	 * Determine whether a given form has disabled reCAPTCHA within its settings.
 	 *
 	 * @since 1.0
+	 * @since 2.2.3 Inverted the settings comparison and fall back to the global setting.
 	 *
 	 * @param array $form The form data.
 	 *
 	 * @return bool
 	 */
 	private function is_disabled_by_form_setting( $form ) {
-		return empty( $form['id'] ) || '1' === rgar( $this->get_form_settings( $form ), 'disable-recaptchav3' );
+		if ( empty( $form['id'] ) ) {
+			return false;
+		}
+
+		$settings = $this->get_form_settings( $form );
+
+		// Ensure that the setting has been saved before checking.
+		$enable = ( is_array( $settings ) && array_key_exists( 'enable-recaptchav3', $settings ) )
+				? $settings['enable-recaptchav3']
+				: null;
+
+		if ( $enable === null ) {
+			// Check if the user has previously used the disable toggle.
+			if ( is_array( $settings ) && array_key_exists( 'disable-recaptchav3', $settings ) ) {
+				return $settings['disable-recaptchav3'] === '1' ? true : false;
+			}
+
+			// If form setting has not been saved yet, and there is no previous value, fall back to the global setting.
+			return ! $this->is_globally_enabled();
+		}
+
+		return $enable !== '1';
 	}
 
 	/**
@@ -1542,7 +1743,7 @@ class GF_RECAPTCHA extends GFAddOn {
 	private function is_disabled_by_quota_limit() {
 		$recaptcha_result = $this->token_verifier->get_recaptcha_result();
 
-		if ( is_a( $recaptcha_result, "stdClass" ) && property_exists( $recaptcha_result, 'score' ) && $recaptcha_result->score === 'disabled (quota limit)' ) {
+		if ( is_a( $recaptcha_result, 'stdClass' ) && property_exists( $recaptcha_result, 'score' ) && $recaptcha_result->score === 'disabled (quota limit)' ) {
 			return true;
 		}
 
@@ -1550,16 +1751,35 @@ class GF_RECAPTCHA extends GFAddOn {
 	}
 
 	/**
+	 * Determines whether reCAPTCHA validation was bypassed due to an API error.
+	 *
+	 * The token verifier stores a result with a validation_bypassed score
+	 * so is_spam_submission() can skip the score check for the submission.
+	 *
+	 * @since 2.2.3
+	 *
+	 * @return bool
+	 */
+	private function is_disabled_by_validation_bypassed() {
+		return rgar( $this->token_verifier->get_recaptcha_result(), 'score' ) === self::VALIDATION_BYPASSED;
+	}
+
+	/**
 	 * Validate the form submission.
 	 *
 	 * @since 1.0
 	 * @since 2.1 Updated to skip validation if the form is already invalid, it's not the first or last page, or the honeypot failed validation.
+	 * @since 2.2.0 Updated to return early when using a checkbox type key.
 	 *
 	 * @param array $result The validation result, including the form.
 	 *
 	 * @return array
 	 */
 	public function validate_submission( $result ) {
+		if ( $this->has_enterprise_checkbox_key() ) {
+			return $result;
+		}
+
 		$form_id     = absint( rgars( $result, 'form/id' ) );
 		$source_page = (int) GFFormDisplay::get_source_page( $form_id );
 		$this->log_debug( __METHOD__ . sprintf( '(): Validating form (#%d; Page #%d) submission.', $form_id, $source_page ) );
@@ -1740,7 +1960,7 @@ class GF_RECAPTCHA extends GFAddOn {
 		?>
 		<div class="notice notice-warning is-dismissible gf-notice"
 				data-gf_recaptcha_quota_nonce="<?php echo wp_create_nonce( 'gf_recaptcha_quota_notice' ) ?>" >
-			<h2><?php echo $this->_title; ?></h2>
+			<h2><?php echo esc_html( $this->_title ); ?></h2>
 			<p>
 				<?php
 					// translators: %s is the link markup.
@@ -1873,9 +2093,10 @@ class GF_RECAPTCHA extends GFAddOn {
 	/**
 	 * Get the Enterprise site keys with Ajax.
 	 *
-	 * @param string|null $project The Google Project ID.
-	 *
 	 * @since 1.7.0
+	 * @since 2.2.0 Updated to include the key type in the option label.
+	 *
+	 * @param string|null $project The Google Project ID.
 	 *
 	 * @return false|void
 	 */
@@ -1903,12 +2124,19 @@ class GF_RECAPTCHA extends GFAddOn {
 			wp_send_json_error( new WP_Error( 'google_recaptcha_error', wp_strip_all_tags( __( 'There was an error retrieving reCAPTHCA site keys.', 'gravityformsrecaptcha' ) ) ) );
 		}
 
-		$data = array();
+		$data            = array();
+		$supported_types = $this->get_supported_enterprise_int_types();
 
 		foreach ( $site_keys['keys'] as $site_key ) {
+			$type = rgars( $site_key, 'webSettings/integrationType' );
+			if ( ! array_key_exists( $type, $supported_types ) ) {
+				continue;
+			}
+
 			$data[] = array(
 				'value'       => basename( $site_key['name'] ),
-				'displayName' => $site_key['displayName'],
+				'displayName' => sprintf( '%s (%s)', $site_key['displayName'], $supported_types[ $type ] ),
+				'type'        => $type,
 			);
 		}
 
@@ -1919,6 +2147,7 @@ class GF_RECAPTCHA extends GFAddOn {
 	 * Update the plugin settings with the selected enterprise data.
 	 *
 	 * @since 1.7.0
+	 * @since 2.2.0 Updated to save the key type.
 	 *
 	 * @return void
 	 */
@@ -1926,15 +2155,22 @@ class GF_RECAPTCHA extends GFAddOn {
 
 		$this->verify_ajax_nonce();
 
+		if ( ! $this->current_user_can_any( $this->_capabilities_settings_page ) ) {
+			$this->log_debug( __METHOD__ . '(): Permissions for form settings not met.' );
+			wp_send_json_error( new WP_Error( 'google_recaptcha_error', wp_strip_all_tags( __( 'User does not have required permissions to setup reCAPTCHA.', 'gravityformsrecaptcha' ) ) ) );
+		}
+
 		$this->log_debug( __METHOD__ . '(): Saving reCAPTCHA Enterprise settings.' );
 		$updated_settings = array();
 
-		$updated_settings['project_number']         = sanitize_text_field( rgpost( 'project_number' ) );
-		$updated_settings['project_id']             = sanitize_text_field( rgpost( 'project_id' ) );
-		$updated_settings['site_key_v3_enterprise'] = sanitize_text_field( rgpost( 'site_key_v3_enterprise' ) );
-		$updated_settings['site_key_display_name']  = sanitize_text_field( rgpost( 'site_key_display_name' ) );
-		$updated_settings['score_threshold_v3']     = sanitize_text_field( rgpost( 'score_threshold_v3' ) );
-		$updated_settings['disable_badge_v3']       = rgpost( 'disable_badge_v3' ) === '1' ? '1' : '0';
+		$updated_settings['global']                      = rgpost( 'global' ) === '1' ? '1' : '0';
+		$updated_settings['project_number']              = sanitize_text_field( rgpost( 'project_number' ) );
+		$updated_settings['project_id']                  = sanitize_text_field( rgpost( 'project_id' ) );
+		$updated_settings['site_key_v3_enterprise']      = sanitize_text_field( rgpost( 'site_key_v3_enterprise' ) );
+		$updated_settings['site_key_type_v3_enterprise'] = sanitize_text_field( rgpost( 'site_key_type_v3_enterprise' ) );
+		$updated_settings['site_key_display_name']       = sanitize_text_field( rgpost( 'site_key_display_name' ) );
+		$updated_settings['score_threshold_v3']          = sanitize_text_field( rgpost( 'score_threshold_v3' ) );
+		$updated_settings['disable_badge_v3']            = rgpost( 'disable_badge_v3' ) === '1' ? '1' : '0';
 
 		$this->update_plugin_settings( $updated_settings );
 
@@ -1997,4 +2233,240 @@ class GF_RECAPTCHA extends GFAddOn {
 		$this->log_debug( __METHOD__ . sprintf( '(): Google notified that entry #%d (assessment ID: %s) was marked as %s.%s', $entry_id, $assessment_id, $action, ( $response ? ' Response: ' . print_r( $response, true ) : '' ) ) );
 	}
 
+	/**
+	 * Returns the Enterprise integration types the add-on supports, including their display labels.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @return array
+	 */
+	public function get_supported_enterprise_int_types() {
+		return array(
+			'SCORE'    => __( 'Score', 'gravityformsrecaptcha' ),
+			'CHECKBOX' => __( 'Checkbox', 'gravityformsrecaptcha' ),
+		);
+	}
+
+	/**
+	 * Determines if the add-on is configured to use an Enterprise checkbox key.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @return bool
+	 */
+	public function has_enterprise_checkbox_key() {
+		static $result = null;
+
+		if ( is_bool( $result ) ) {
+			return $result;
+		}
+
+		$result = false;
+
+		if ( $this->get_connection_type() !== 'enterprise' ) {
+			return false;
+		}
+
+		if ( ! $this->enterprise_keys_configured() ) {
+			return false;
+		}
+
+		$key_type = $this->plugin_settings->get_recaptcha_key( 'site_key_type_v3_enterprise' );
+		if ( $key_type === 'CHECKBOX' ) {
+			$result = true;
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Moves or removes the reCAPTCHA fields (if needed) before the form is displayed or validated.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @param array $form The form being rendered or validated.
+	 *
+	 * @return array
+	 */
+	public function maybe_adjust_form_fields( $form ) {
+		if ( ! GFCommon::form_has_fields( $form ) ) {
+			return $form;
+		}
+
+		$is_convo_form   = function_exists( 'is_conversational_form' ) && is_conversational_form( $form );
+		$remove_checkbox = ! $this->has_enterprise_checkbox_key();
+		$remove_v2       = $this->get_connection_type() !== 'v2';
+		$checkbox_field  = null;
+
+		foreach ( $form['fields'] as $key => $field ) {
+			if ( $field->type === 'recaptcha_checkbox' ) {
+				if ( $remove_checkbox || $is_convo_form ) {
+					$checkbox_field = $field;
+					unset( $form['fields'][ $key ] );
+				}
+
+				continue;
+			}
+
+			if ( $remove_v2 && $field->type === 'captcha' && ( empty( $field->captchaType ) || $field->captchaType === 'captcha' ) ) {
+				unset( $form['fields'][ $key ] );
+			}
+		}
+
+		// Ensure the checkbox field is the last field on a convo form.
+		if ( ! $remove_checkbox && $is_convo_form && $checkbox_field ) {
+			$form['fields'] = array_values( $form['fields'] );
+			$last_index     = count( $form['fields'] ) - 1;
+
+			if ( $last_index && isset( $form['fields'][ $last_index ] ) && $form['fields'][ $last_index ]->type === 'submit' ) {
+				array_splice( $form['fields'], $last_index, 0, array( $checkbox_field ) );
+			} else {
+				$form['fields'][] = $checkbox_field;
+			}
+		}
+
+		$form['fields'] = array_values( $form['fields'] );
+
+		return $form;
+	}
+
+	/**
+	 * Updates the settings page link in the sidebar message to link to the add-on settings page instead of the core settings page.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @param array     $message The message to be displayed in the form editor sidebar.
+	 * @param \GF_Field $field   The field the sidebar message belongs to.
+	 *
+	 * @return array
+	 */
+	public function filter_captcha_sidebar_message( $message, $field ) {
+		if ( $field->type !== 'captcha' || empty( $message['content'] ) ) {
+			return $message;
+		}
+
+		$message['content'] = str_replace( 'subview=recaptcha', 'subview=gravityformsrecaptcha', $message['content'] );
+
+		return $message;
+	}
+
+	/**
+	 * Returns the capability for the add-on settings page.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @return string
+	 */
+	public function get_capabilities_settings_page() {
+		return $this->_capabilities_settings_page;
+	}
+
+	/**
+	 * Runs data migrations when upgrading from an earlier version.
+	 *
+	 * @since 2.2.3
+	 *
+	 * @param string $previous_version The previously installed version.
+	 *
+	 * @return void
+	 */
+	public function upgrade( $previous_version ) {
+		$this->handle_upgrade_2_2_3( $previous_version );
+	}
+
+	/**
+	 * Migrates existing installations for the 2.2.3 global and per-form enablement change.
+	 *
+	 * The global and per-form enablement settings only apply to v3, so this runs only when v3
+	 * is configured. v2 and legacy installs without v3 keys are skipped.
+	 *
+	 * @since 2.2.3
+	 *
+	 * @param string $previous_version The previously installed version.
+	 */
+	public function handle_upgrade_2_2_3( $previous_version ) {
+		$connection_type = $this->get_connection_type();
+
+		// The migration writes v3-only settings, so run it only when v3 is configured.
+		$has_v3_keys      = $this->plugin_settings->get_recaptcha_key( 'site_key_v3' ) || $this->plugin_settings->get_recaptcha_key( 'secret_key_v3' );
+		$is_v3_configured = $connection_type === 'classic' || $connection_type === 'enterprise' || ( empty( $connection_type ) && $has_v3_keys );
+
+		if ( empty( $previous_version ) || version_compare( $previous_version, '2.2.3', '>=' ) || ! $is_v3_configured ) {
+			return;
+		}
+
+		$this->maybe_set_default_global_setting();
+		$this->maybe_add_enable_setting_to_existing_forms();
+	}
+
+	/**
+	 * During upgrade, adds the new 'enable-recaptchav3' setting, set to '1' to existing forms that had no per-form setting.
+	 *
+	 * Before 2.2.3, reCAPTCHA was ON by default without a stored key. The 'enable-recaptchav3' key is introduced in 2.2.3;
+	 * we add it to the existing forms, with a value of '1'. This records their 'on-by-default' state as an explicit setting,
+	 * so it no longer follows the global setting. Forms that stored 'disable-recaptchav3' = '1' are skipped.
+	 *
+	 * @since 2.2.3
+	 *
+	 * @return void
+	 */
+	private function maybe_add_enable_setting_to_existing_forms() {
+		foreach ( GFAPI::get_forms( null ) as $form ) {
+			$settings = $this->get_form_settings( $form );
+			$settings = is_array( $settings ) ? $settings : array();
+
+			// Skip if new setting exists.
+			$enable = rgar( $settings, 'enable-recaptchav3' );
+			if ( $enable === '1' || $enable === '0' ) {
+				continue;
+			}
+
+			// Skip if disabled within settings.
+			if ( rgar( $settings, 'disable-recaptchav3' ) === '1' ) {
+				continue;
+			}
+
+			$settings['enable-recaptchav3'] = '1';
+			$this->save_form_settings( $form, $settings );
+		}
+	}
+
+	/**
+	 * During upgrade, enables an unsaved 'global' setting, preserving the behavior from before
+	 * 2.2.3 where reCAPTCHA was enabled on all forms by default.
+	 *
+	 * Uses the parent get/update methods because the overridden ones merge in derived settings
+	 * that must not be written back to the stored option.
+	 *
+	 * @since 2.2.3
+	 *
+	 * @return void
+	 */
+	private function maybe_set_default_global_setting() {
+		$settings = parent::get_plugin_settings();
+		$settings = is_array( $settings ) ? $settings : array();
+
+		if ( ! rgblank( rgar( $settings, 'global' ) ) ) {
+			return;
+		}
+
+		$settings['global'] = '1';
+		parent::update_plugin_settings( $settings );
+	}
+
+	/**
+	 * Handles the removal of v2 settings when the add-on is uninstalled.
+	 *
+	 * @since 2.2.3
+	 *
+	 * @return bool
+	 */
+	public function uninstall() {
+		delete_option( 'rg_gforms_captcha_public_key' );
+		delete_option( 'rg_gforms_captcha_private_key' );
+		delete_option( 'rg_gforms_captcha_type' );
+		delete_option( 'gform_recaptcha_keys_status' );
+
+		return true;
+	}
 }

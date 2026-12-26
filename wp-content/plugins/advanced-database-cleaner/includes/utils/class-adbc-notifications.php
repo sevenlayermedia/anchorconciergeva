@@ -15,10 +15,10 @@ class ADBC_Notifications extends ADBC_Singleton {
 	private const PHP_MIN_VERSION = '7.0';
 
 	// Initializes the notifications meta array with the default keys.
-	private static $notifications_meta = [ 
+	private static $notifications_meta = [
 
 		// The messages are empty because they will be initialized in the constructor, because we can't use the translation functions in this context.
-		"php_is_old" => [ 
+		"php_is_old" => [
 			"type" => "warning",
 			"message" => "",
 			"is_critical" => true,
@@ -26,7 +26,7 @@ class ADBC_Notifications extends ADBC_Singleton {
 			"save" => false,
 			"global" => false,
 		],
-		"wp_is_old" => [ 
+		"wp_is_old" => [
 			"type" => "warning",
 			"message" => "",
 			"is_critical" => true,
@@ -34,7 +34,7 @@ class ADBC_Notifications extends ADBC_Singleton {
 			"save" => false,
 			"global" => false,
 		],
-		"uploads_folder" => [ 
+		"uploads_folder" => [
 			"type" => "warning",
 			"message" => "",
 			"is_critical" => false,
@@ -42,7 +42,11 @@ class ADBC_Notifications extends ADBC_Singleton {
 			"save" => true,
 			"global" => false,
 		],
-		"wp_file_system" => [ 
+		"database_change_log" => [
+			"type" => "warning", "message" => "", "is_critical" => false,
+			"dismissible" => false, "save" => true, "global" => false,
+		],
+		"wp_file_system" => [
 			"type" => "warning",
 			"message" => "",
 			"is_critical" => false,
@@ -50,7 +54,7 @@ class ADBC_Notifications extends ADBC_Singleton {
 			"save" => true,
 			"global" => false,
 		],
-		"rating_notice" => [ 
+		"rating_notice" => [
 			"type" => "rating",
 			"message" => "",
 			"is_critical" => false,
@@ -59,7 +63,7 @@ class ADBC_Notifications extends ADBC_Singleton {
 			"global" => true,
 			"condition" => [ 'ADBC_Notifications', 'should_show_rating_notice' ]
 		],
-		"addons_activity_info" => [ 
+		"addons_activity_info" => [
 			"type" => "info",
 			"message" => "",
 			"is_critical" => false,
@@ -68,7 +72,7 @@ class ADBC_Notifications extends ADBC_Singleton {
 			"global" => false,
 			"condition" => [ 'ADBC_Notifications', 'always_return_true' ] // Always true, so it can be added automatically later.
 		],
-		"migration_available" => [ 
+		"migration_available" => [
 			"type" => "info",
 			"message" => "",
 			"is_critical" => false,
@@ -77,12 +81,47 @@ class ADBC_Notifications extends ADBC_Singleton {
 			"global" => false,
 			"condition" => [ 'ADBC_Notifications', 'old_data_import_available' ]
 		],
-		"imported_tasks_deactivated_notice" => [ 
+		"imported_tasks_deactivated_notice" => [
 			"type" => "info",
 			"message" => "",
 			"is_critical" => false,
 			"dismissible" => true,
 			"save" => true,
+			"global" => false,
+		],
+		"pro_remote_scan_upsell" => [
+			"type" => "info",
+			"message" => "",
+			"is_critical" => false,
+			"dismissible" => true,
+			"save" => true,
+			"global" => false,
+			"condition" => [ 'ADBC_Notifications', 'should_show_pro_remote_scan_upsell' ]
+		],
+		"ltd_migration_notice" => [
+			"type" => "info",
+			"message" => "",
+			"is_critical" => false,
+			"dismissible" => true,
+			"save" => true,
+			"global" => true,
+			"condition" => [ 'ADBC_Notifications', 'should_show_ltd_migration_notice' ]
+		],
+		"woptimize_notice" => [
+			"type" => "info",
+			"message" => "",
+			"is_critical" => false,
+			"dismissible" => true,
+			"save" => true,
+			"global" => false,
+			"condition" => [ 'ADBC_Notifications', 'should_show_woptimize_notice' ]
+		],
+		"woocommerce_not_detected" => [
+			"type" => "info",
+			"message" => "",
+			"is_critical" => false,
+			"dismissible" => false,
+			"save" => false,
 			"global" => false,
 		],
 
@@ -122,8 +161,9 @@ class ADBC_Notifications extends ADBC_Singleton {
 	 * @return array Notifications array.
 	 */
 	public function get_all_non_dismissed() {
-		return array_filter( $this->notifications, function ($n) {
-			return ! $n['dismissed']; } );
+		return array_filter( $this->notifications, function ( $n ) {
+			return ! $n['dismissed'];
+		} );
 	}
 
 	/**
@@ -132,8 +172,9 @@ class ADBC_Notifications extends ADBC_Singleton {
 	 * @return array Warnings array.
 	 */
 	public function get_warnings() {
-		return array_filter( $this->get_all_non_dismissed(), function ($n) {
-			return $n['type'] === 'warning'; } );
+		return array_filter( $this->get_all_non_dismissed(), function ( $n ) {
+			return $n['type'] === 'warning';
+		} );
 	}
 
 	/**
@@ -142,8 +183,9 @@ class ADBC_Notifications extends ADBC_Singleton {
 	 * @return array Local notifications array.
 	 */
 	public function get_local_notifications() {
-		return array_filter( $this->get_all_non_dismissed(), function ($n) {
-			return ! $n['global'] && $n['type'] !== 'warning'; } );
+		return array_filter( $this->get_all_non_dismissed(), function ( $n ) {
+			return ! $n['global'] && $n['type'] !== 'warning';
+		} );
 	}
 
 	/**
@@ -152,8 +194,9 @@ class ADBC_Notifications extends ADBC_Singleton {
 	 * @return array Global notifications array.
 	 */
 	public function get_global_notifications() {
-		return array_filter( $this->get_all_non_dismissed(), function ($n) {
-			return $n['global'] && $n['type'] !== 'warning'; } );
+		return array_filter( $this->get_all_non_dismissed(), function ( $n ) {
+			return $n['global'] && $n['type'] !== 'warning';
+		} );
 	}
 
 	/**
@@ -240,7 +283,7 @@ class ADBC_Notifications extends ADBC_Singleton {
 		// Save only the notifications that need to be saved in the database.
 		foreach ( $this->notifications as $key => $notification ) {
 			if ( $notification['save'] ) {
-				$notifications_to_save[ $key ] = [ 
+				$notifications_to_save[ $key ] = [
 					'dismissed' => $notification['dismissed']
 				];
 			}
@@ -273,6 +316,10 @@ class ADBC_Notifications extends ADBC_Singleton {
 		// Check WordPress version.
 		if ( version_compare( get_bloginfo( 'version' ), self::WP_MIN_VERSION, '<' ) )
 			$this->add_notification( 'wp_is_old' );
+
+		// Check if WooCommerce is installed and activated.
+		if ( ! class_exists( 'WooCommerce' ) )
+			$this->add_notification( 'woocommerce_not_detected' );
 
 	}
 
@@ -310,6 +357,7 @@ class ADBC_Notifications extends ADBC_Singleton {
 	 * @return void
 	 */
 	private function initialize_messages() {
+		self::$notifications_meta['database_change_log']['message'] = __( 'Database maintenance continued, but its change log could not be written. Check permissions on the ADBC uploads folder.', 'advanced-database-cleaner' );
 
 		// Add message for notifications with type 'warning' since they are printed directly on the screen. For other types, we hardcode them in frontend.
 
@@ -357,6 +405,62 @@ class ADBC_Notifications extends ADBC_Singleton {
 	}
 
 	/**
+	 * Whether to show the Pro remote scan upsell in the scan modal.
+	 * Only for Pro version (lifetime plan) users; dismissed when they redeem/sync credits.
+	 *
+	 * @return bool True if ADBC_IS_PRO_VERSION.
+	 */
+	private static function should_show_pro_remote_scan_upsell() {
+		return defined( 'ADBC_IS_PRO_VERSION' ) && ADBC_IS_PRO_VERSION === true;
+	}
+
+	/**
+	 * Whether to show the LTD migration (V4 upgrade) global notice.
+	 * Shows when reminder date is not set or 7+ days have passed since "Remind me in a week".
+	 *
+	 * @return bool True if the notice should show.
+	 */
+	private static function should_show_ltd_migration_notice() {
+
+		// Return false if we are not in pro version, because the notice is only for pro users.
+		if ( ! ADBC_IS_PRO_VERSION )
+			return false;
+
+		$reminder_date = ADBC_Settings::instance()->get_setting( 'ltd_migration_reminder_date' );
+
+		$timestamp = DateTime::createFromFormat( 'd/m/Y', $reminder_date );
+
+		return ( time() - $timestamp->getTimestamp() ) >= 7 * DAY_IN_SECONDS;
+	}
+
+	/**
+	 * Delay the LTD migration notice by 7 days (remind me in a week).
+	 *
+	 * @return bool True on success.
+	 */
+	public function delay_ltd_migration_notice() {
+		// Set the LTD migration reminder date to today.
+		ADBC_Settings::instance()->update_settings( [ 'ltd_migration_reminder_date' => date( 'd/m/Y' ) ] );
+		return $this->delete_notification( 'ltd_migration_notice' );
+	}
+
+	/**
+	 * Whether to show the WOptimize promo notice.
+	 * Shows only when WOptimize is not installed yet.
+	 *
+	 * @return bool True if the notice should show.
+	 */
+	private static function should_show_woptimize_notice() {
+
+		// Don't promote WOptimize if it is already installed.
+		if ( ADBC_Admin_Init::is_woptimize_installed() )
+			return false;
+
+		return true;
+
+	}
+
+	/**
 	 * Delay the rating notice by 7 days.
 	 *
 	 * @return bool True if the notice was delayed, false otherwise.
@@ -374,8 +478,8 @@ class ADBC_Notifications extends ADBC_Singleton {
 	 */
 	public static function old_data_import_available() {
 
-		// If we are in premium, return false.
-		if ( ADBC_VERSION_TYPE === 'FREE' )
+		// If we are in free or pro, return false.
+		if ( ADBC_VERSION_TYPE === 'FREE' || ADBC_IS_PRO_VERSION === true )
 			return false;
 
 		// If the free migration is not done, check all available migration data.

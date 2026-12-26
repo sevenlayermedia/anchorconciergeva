@@ -27,13 +27,14 @@ class ShortPixelSettings {
 		var self = this;
 		this.strings = settings_strings;
 
-		this.InitToggle(); // data- toggles 
+		this.InitToggle(); // data-toggles 
 		this.InitExclusions(); // Exclusions 
 		this.InitWarnings(); // Settings warnings 
 		this.InitMenu(); // The menu 
 		this.InitModeSwitcher(); // Simple / Advanced mode 
 		this.InitActionEvents(); // Action events.
 		this.InitAiEvents(); 
+		this.InitNetworkActions();
 
 		// Modals
 		var modals = this.root.querySelectorAll('[data-action="open-modal"]');
@@ -76,18 +77,26 @@ class ShortPixelSettings {
 
 		// ApiKeyField toggle
 		var keyField = this.root.querySelector('.apifield i.eye');
-		keyField.addEventListener('click', self.ToggleApiFieldEvent.bind(self));
-
-			var compressionRadios = this.root.querySelectorAll('.shortpixel-compression-options input[type="radio"]');
-			for (var i = 0; i < compressionRadios.length; i++)
-			{
-				 compressionRadios[i].addEventListener('change', this.CompressionTypeChangeEvent.bind(this));
-			}
+		if (keyField !== null)
+		{
+			keyField.addEventListener('click', self.ToggleApiFieldEvent.bind(self));
+		}
+		
+		var compressionRadios = this.root.querySelectorAll('.shortpixel-compression-options input[type="radio"]');
+		for (var i = 0; i < compressionRadios.length; i++)
+		{
+			 compressionRadios[i].addEventListener('change', this.CompressionTypeChangeEvent.bind(this));
+		}
 	}
 
 	InitAjaxForm() {
 		var forms = this.root.querySelectorAll('form');
 		for (var i = 0; i < forms.length; i++) {
+			// On the Debug tab only the forms in .debug-view-spio are SPIO's. What other plugins
+			// print there (the shortpixel/settings/debug/sections action) submits to its own target.
+			if (null !== forms[i].closest('#tab-debug') && null === forms[i].closest('.debug-view-spio')) {
+				continue;
+			}
 			forms[i].addEventListener('submit', this.FormSendEvent.bind(this));
 		}
 
@@ -293,7 +302,6 @@ class ShortPixelSettings {
 	}
 
 	InitMenu() {
-		//var menu_elements = this.root.querySelectorAll('menu ul li a');
 		var menu_elements = this.root.querySelectorAll('[data-menu-link]');
 		this.menu_elements = menu_elements;
 
@@ -322,11 +330,13 @@ class ShortPixelSettings {
 
 	InitModeSwitcher() {
 		var switcher = document.getElementById('viewmode-toggles');
-		var checkbox = switcher.querySelector('input[type="checkbox"]');
-
+		
 		if (null == switcher) {
 			return;
 		}
+
+		var checkbox = switcher.querySelector('input[type="checkbox"]');
+
 		if (this.root.classList.contains('advanced') || checkbox.checked) {
 			checkbox.checked = true;
 			this.current_mode = 'advanced';
@@ -338,15 +348,66 @@ class ShortPixelSettings {
 		switcher.addEventListener('change', this.SwitchViewModeEvent.bind(this));
 	}
 
+	// For multisite settings only. 
+	InitNetworkActions()
+	{
+		if (document.querySelector('input[name="is_network_admin"]') === null)
+		{
+			return; 
+		}
+
+		let action = document.querySelector('[data-action="override_network_action"]');
+		if (null === action)
+		{
+			 return; 
+		}
+
+		this.EnableNetworkOptionsEvent(null);
+
+
+
+	}
+
+	EnableNetworkOptionsEvent(event)
+	{
+		let action = document.querySelector('[data-action="override_network_action"]');
+
+		let active = action.checked; 
+
+		let menuElements = document.querySelectorAll('menu li:not(.network)'); 
+		for (let i = 0; i < menuElements.length; i++)
+		{
+			if (active)
+			{
+				menuElements[i].classList.remove('hidden'); 
+			}
+			else
+			{
+				menuElements[i].classList.add('hidden'); 
+			}
+			 
+		}
+
+		var switcher = document.querySelector('.adv_switcher'); 
+		if (null !== switcher)
+		{
+			if (active)
+			{
+				switcher.classList.remove('hidden');
+			}
+			else 
+			{
+				switcher.classList.add('hidden');
+			}
+			 
+		}
+
+	}
+
 	InitActionEvents() {
 		var actions = document.querySelectorAll('[setting-action]');
 		for (var i = 0; i < actions.length; i++) {
 			var actionElement = actions[i];
-			/*if (false === actionElement.hasAttribute('data-function'))
-			{
-				console.warn('Action without function', actionElement); 
-				continue; 
-			} */
 
 			var method = actionElement.getAttribute('setting-action');
 			if ('undefined' === typeof this[method]) {
@@ -371,7 +432,7 @@ class ShortPixelSettings {
 
 			if (this.current_tab == 'ai')
 			{
-				window.dispatchEvent(triggerLoadEvent);		
+				window.dispatchEvent(triggerLoadEvent);
 			}
 
 			var button = document.querySelector('button[name="refresh_ai_preview"]'); 
@@ -452,6 +513,9 @@ class ShortPixelSettings {
 					button: {
 						text: self.strings.ai_strings.selectimage, 
 					},
+					library: {
+						type: 'image'  // Show only images
+					},					
 					multiple: false // Set to true to allow multiple image selection
 				});
 		
@@ -517,7 +581,7 @@ class ShortPixelSettings {
 			// @todo This response detail needs generated / original, not just the results. 
 
 			var elements = ['generated', 'original'];
-			var fields = ['filename', 'alt', 'caption', 'description', 'post_title'];
+			var fields = ['filebase', 'alt', 'caption', 'description', 'post_title'];
 
 			var currentData = document.querySelector('.current.result_info');
 			var generatedData = document.querySelector('.result.result_info');
@@ -614,7 +678,10 @@ class ShortPixelSettings {
 	{
 		event.preventDefault();
 		var chatBot = document.getElementById('chatbase-bubble-button');
-		var event = new CustomEvent('click'); 
+		// Cancelable MouseEvent rather than CustomEvent('click'), same as the
+		// quick tour: a non-cancelable synthetic click can trigger
+		// default activation in WebKit.
+		var event = new MouseEvent('click', { bubbles: true, cancelable: true });
 		chatBot.dispatchEvent(event);
 	}
 
@@ -974,12 +1041,18 @@ class ShortPixelSettings {
 			saveButtons.classList.add('saving');
 		}
 
-		formData.append('screen_action', 'form_submit');
+		let form_action = formData.get('form_action');
+		formData.append('screen_action', form_action);
 		formData.append('form-nonce', formData.get('nonce'));
 
 		// Special Actions
-		let formaction_parsed = URL.parse(form.action);
-		if (formaction_parsed.searchParams && formaction_parsed.searchParams.has('sp-action')) {
+		let formaction_parsed = null;
+		try {
+			formaction_parsed = new URL(form.action);
+		} catch (error) {
+			// form.action not a parsable URL - no special action to extract.
+		}
+		if (formaction_parsed !== null && formaction_parsed.searchParams.has('sp-action')) {
 			formData.set('screen_action', formaction_parsed.searchParams.get('sp-action'));
 		}
 
@@ -995,6 +1068,11 @@ class ShortPixelSettings {
 
 		formData.append('request_url', window.location.toString());
 
+		if (document.querySelector('input[name="is_network_admin"]') !== null)
+		{
+				formData.append('is_network_admin', 'true');
+		}
+
 		if (false === formData.has('nonce')) {
 			formData.append('nonce', ShortPixelProcessorData.nonce_settingsrequest);
 		}
@@ -1002,7 +1080,7 @@ class ShortPixelSettings {
 		const url = ShortPixel.AJAX_URL;
 
 		if (typeof responseOkCallBack !== 'function') {
-			responseOkCallBack = (response) => { console.log(response); };
+			responseOkCallBack = (response) => {  };
 		}
 		if (typeof responseErrorCallback !== 'function') {
 			responseErrorCallback = (response) => { console.error(response) };
@@ -1108,7 +1186,13 @@ class ShortPixelSettings {
 
 	DashBoardWarningEvent(warning, matches) {
 
-		var dashBox = warning[0];
+		var dashBox = (warning.length > 0) ? warning[0] : null;
+
+		if (null === dashBox)
+		{
+			console.warn('Dashbox not set?', matches);
+			return; 
+		}
 		var status = (true === matches.allMatches) ? 'alert' : (true === matches.someMatch) ? 'warning' : 'ok';
 
 		let panelName;
@@ -1344,14 +1428,24 @@ class ShortPixelSettings {
 	}
 
 	ReceiveModal(elem) {
-		if (typeof elem.detail.settings.results !== 'undefined') {
+		if (typeof (elem.detail.settings) !== 'undefined' && typeof elem.detail.settings.results !== 'undefined') {
 			var modal = document.getElementById('spioSettingsModal');
 			var body = modal.querySelector('.spio-modal-body');
 
 			body.innerHTML = elem.detail.settings.results;
 		}
+		else if (typeof elem.detail.message !== 'undefined')
+		{
+			var modal = document.getElementById('spioSettingsModal');
+			var body = modal.querySelector('.spio-modal-body');
 
-		if (typeof elem.detail.settings.redirect !== 'undefined') {
+			let textNode = document.createElement('p');
+			textNode.innerText = elem.detail.message; 
+			body.append(textNode);
+
+		}
+
+		if (typeof (elem.detail.settings) !== 'undefined' && typeof elem.detail.settings.redirect !== 'undefined') {
 			window.location.href = elem.detail.settings.redirect;
 		}
 
@@ -1397,18 +1491,13 @@ class ShortPixelSettings {
 			button.classList.remove('hidden', 'not-visible');
 		}
 		else {
-			var mode = 'edit';
-
+			//var mode = 'edit';
 			let mainEl = event.target.closest('li');
 			var id = mainEl.id;
 
-
-			var exclusionModal = this.root.querySelector('.new-exclusion');
-			//	event.target.closest('li').after(exclusionModal);
-			//exclusionModal.parentElement = event.target.closest('li').after(exclusionModal);
+			//var exclusionModal = this.root.querySelector('.new-exclusion');
 
 			var title = this.root.querySelector('.new-exclusion h3.edit-title');
-			//var button = this.root.querySelector('.new-exclusion .button-actions button[name="removeExclusion"]');
 			var input = this.root.querySelector('.new-exclusion input[name="edit-exclusion"]')
 
 			updateButton.classList.remove('not-visible', 'hidden');
@@ -1421,8 +1510,6 @@ class ShortPixelSettings {
 		}
 
 		title.classList.remove('not-visible', 'hidden');
-		//button.classList.remove('not-visible', 'hidden');
-
 	}
 
 	//** When compressiontype changes, also update the information
@@ -1499,47 +1586,72 @@ class ShortPixelSettings {
 		if (typeof example == 'undefined') {
 			example = '';
 		}
-
-		var valueOption = this.root.querySelector('.new-exclusion .value-option');
-		var sizeOption = this.root.querySelector('.new-exclusion .size-option');
-		var dateOption = this.root.querySelector('.new-exclusion .date-option');
-		var regexOption = this.root.querySelector('.regex-option');
-		var switchExactOption = this.root.querySelector('.exact-option');
-		var applyOption = this.root.querySelector('.new-exclusion select[name="apply-select"]');
-
-
-		if (value == 'size') {
-			valueOption.classList.add('not-visible');
-			sizeOption.classList.remove('not-visible');
-			switchExactOption.classList.remove('not-visible');
-			regexOption.classList.add('not-visible');
-		}
-		else {
-			valueOption.classList.remove('not-visible');
-			sizeOption.classList.add('not-visible');
-			switchExactOption.classList.add('not-visible');
-			regexOption.classList.remove('not-visible');
-		}
-
-		if ('date' === value)
-		{
-			dateOption.classList.remove('not-visible'); 
-			regexOption.classList.add('not-visible');
-			applyOption.value = 'all';
-			applyOption.disabled = true; 
-		}
-		else
-		{
-			dateOption.classList.add('not-visible');
-			regexOption.classList.remove('not-visible');
-			applyOption.disabled = false; 
-		}
 		
+		var options = this.GetAllExclusionOptions(); 
+		
+		var show = [];
+
+		switch(value)
+		{
+			 case 'size':
+				show =  ['sizeOption', 'switchExactOption', 'applyOption'];
+			 break; 
+			 case 'date': 
+				show = ['dateOption', 'valueOption']; 
+			 break; 
+			 case 'filesize': 
+				show = ['applyOption', 'operatorOption'];
+			 break; 
+			 default: 
+				show = ['valueOption', 'applyOption', 'regexOption']; 
+			 
+		}
+
+		for (const optKey in options)
+			{
+
+				if (show.indexOf(optKey) >= 0)
+				{
+					if (options[optKey].classList.contains('not-visible'))
+					{
+						options[optKey].classList.remove('not-visible');
+					}
+				}	
+				else if (false === options[optKey].classList.contains('not-visible'))
+				{
+					 options[optKey].classList.add('not-visible');
+				}
+						
+			}
+
+		for (let i = 0; i < options.length; i++)
+		{
+
+
+			 options[show[i]].classList.remove('not-visible');
+		}		
 
 		var valueInput = this.root.querySelector('input[name="exclusion-value"]');
 		if (null !== valueInput) {
 			valueInput.placeholder = example;
 		}
+	}
+
+	/* Get all options for exclusions */
+	GetAllExclusionOptions()
+	{
+		var options = {
+			'valueOption' : this.root.querySelector('.new-exclusion .value-option'), 
+			'sizeOption'  : this.root.querySelector('.new-exclusion .size-option'),
+			'dateOption'  :this.root.querySelector('.new-exclusion .date-option'),
+			'regexOption' : this.root.querySelector('.new-exclusion .regex-option'),
+			'switchExactOption' : this.root.querySelector('.new-exclusion .exact-option'),
+			'applyOption' : this.root.querySelector('.new-exclusion .applyto-option'),
+			'operatorOption' : this.root.querySelector('.new-exclusion .operator-option '),
+
+		}; 
+
+		return options; 
 	}
 
 	NewExclusionUpdateThumbType(element) {
@@ -1581,7 +1693,7 @@ class ShortPixelSettings {
 		var valueOption = this.root.querySelector('.new-exclusion input[name="exclusion-value"]');
 		var applyOption = this.root.querySelector('.new-exclusion select[name="apply-select"]');
 		var regexOption = this.root.querySelector('.new-exclusion input[name="exclusion-regex"]');
-
+		
 		if ('read' === mode) {
 			setting.type = typeOption.value;
 			setting.value = valueOption.value;
@@ -1682,10 +1794,47 @@ class ShortPixelSettings {
 				}
 
 				this.NewExclusionUpdateType(typeOption)
-				//		this.NewExclusionToggleSizeOption(exactOption);
 			}
 			this.NewExclusionToggleSizeOption(exactOption);
 
+		} // Size Option
+		else if ('filesize' === setting.type)
+		{
+			var the_value = this.root.querySelector('.new-exclusion input[name="exclusion-filesize-value"]');
+			var denom = this.root.querySelector('.new-exclusion select[name="exclusion-filesize-denom"]');
+			var operator = this.root.querySelector('.new-exclusion select[name="exclusion-filesize-operator"]');
+
+			if ('read' === mode)
+			{
+				setting.value = operator.options[operator.selectedIndex].value.trim() + " " + the_value.value.trim() + " " + denom.options[denom.selectedIndex].value.trim(); 
+				validateInput.push(the_value);
+
+			}
+			else if ('write' === mode)
+			{
+				var split = setting.value.split(" ");
+				operator.value = split[0]; 
+				the_value.value = split[1]; 
+				denom.value = split[2];
+
+				for(let i = 0; i < operator.options; i++)
+				{
+					if(operator.options[i].value == split[0])
+					{
+						operator.selectedIndex = i;
+					}
+				}
+				for(let i = 0; i < denom.options; i++)
+					{
+						if(denom.options[i].value == split[2])
+						{
+							denom.selectedIndex = i;
+						}
+					}
+
+				this.NewExclusionUpdateType(typeOption);
+
+			}
 		}
 		else {
 			validateInput.push(valueOption);
@@ -1866,7 +2015,15 @@ class ShortPixelSettings {
 		for (var i = 0; i < inputs.length; i++) {
 			var input = inputs[i];
 			if (input.tagName == 'SELECT') {
-				input.selectedIndex = 0;
+				input.selectedIndex = 0; // First reset blindly 
+				for (var j = 0; j < input.options.length; j++)
+				{
+					 if (true === input.options[j].defaultSelected)
+					 {
+						input.selectedIndex = j; 
+						break;
+					 }
+				}
 			}
 			else if (input.type == 'checkbox') {
 				input.checked = false;

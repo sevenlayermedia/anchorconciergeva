@@ -63,24 +63,6 @@ add_action( 'gform_confirmation', 'custom_confirmation', 11, 3 );
 //   }
 // add_action ( 'manage_post_type_posts_custom_column', 'post_type_custom_column', 10, 2 );
 
-// friendly layout/block title
-function custom_layout_title($title, $field, $layout, $i) {
-	$block_settings = get_sub_field('block_settings');
-	if (!empty($block_settings['block_title'])) {
-		return $block_title = $block_settings['block_title'];
-	} else {
-		foreach($layout['sub_fields'] as $sub) {
-			if($sub['name'] == 'block_title') {
-				$key = $sub['key'];
-				if(array_key_exists($i, $field['value']) && $value = $field['value'][$i][$key])
-					return $block_title;
-			}
-		}
-	}
-	return $title;
-}
-add_filter('acf/fields/flexible_content/layout_title', 'custom_layout_title', 10, 4);
-
 // add acf admin columns
 function location_custom_columns ( $columns ) {
 	return array_merge ( $columns, array ( 

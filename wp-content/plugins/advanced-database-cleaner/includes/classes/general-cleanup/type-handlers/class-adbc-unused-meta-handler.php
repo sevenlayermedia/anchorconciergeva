@@ -4,58 +4,73 @@
 if ( ! defined( 'ABSPATH' ) )
 	exit;
 
+require_once dirname( __DIR__ ) . '/class-adbc-cleanup-meta-handler.php';
+
 /**
  * Class ADBC_Cleanup_Unused_Meta_Handler_Base
- * 
- * This class serves as a base handler for cleaning up unused metadata across different types
+ *
+ * This class provides shared cleanup logic for metadata whose parent item no longer exists.
  */
-abstract class ADBC_Cleanup_Unused_Meta_Handler_Base extends ADBC_Abstract_Cleanup_Handler {
+abstract class ADBC_Cleanup_Unused_Meta_Handler_Base extends ADBC_Cleanup_Meta_Handler {
 
-	// Required, all unused meta subclasses must supply
-	abstract protected function items_type();
-	abstract protected function table();
-	abstract protected function table_suffix();
-	abstract protected function pk();
-	abstract protected function parent_join();
-	abstract protected function parent_null_test();
-	abstract protected function meta_type();
+	abstract protected function parent_table();
 
-	// Common to all unused meta subclasses, provided by this base class
-	protected function base_where() {
-		return $this->parent_null_test();
+	protected function items_type() {
+		return 'unused_' . $this->table_suffix();
 	}
-	protected function name_column() {
-		return 'meta_key';
+
+
+	protected function parent_pk() {
+		return 'ID';
 	}
-	protected function value_column() {
-		return 'meta_value';
-	}
-	protected function is_all_sites_sortable() {
-		return true;
-	}
-	protected function sortable_columns() {
-		return [ 
-			'meta_id',
-			'umeta_id',
-			'meta_key',
-			'meta_value',
-			'size',
-			'site_id'
-		];
-	}
-	protected function delete_helper() {
-		return function ($mid) {
-			return delete_metadata_by_mid( $this->meta_type(), $mid );
-		};
-	}
+
+
 	protected function extra_joins() {
-		return $this->parent_join();
+		return "LEFT JOIN {$this->parent_table()} parent ON parent.{$this->parent_pk()} = main.{$this->parent_column()}";
 	}
-	protected function date_column() {
-		return null; // not used
+
+
+	protected function base_where() {
+		return "parent.{$this->parent_pk()} IS NULL";
 	}
-	protected function keep_last_mode() {
-		return 'from_total'; // not used
+
+	/**
+	 * Get the SQL clauses for metadata whose parent no longer exists.
+	 *
+	 * @return string The SQL clauses for the preview and count queries.
+	 */
+	protected function matching_rows() {
+
+		$table = $this->table();
+		$owner = $this->parent_column();
+
+		// Use the parent ID index to check each distinct parent before loading its metadata.
+		return "FROM (SELECT DISTINCT $owner FROM $table) owners
+			LEFT JOIN {$this->parent_table()} parent ON parent.{$this->parent_pk()} = owners.$owner
+			STRAIGHT_JOIN $table main ON main.$owner = owners.$owner
+			WHERE {$this->base_where()}";
+	}
+
+	/**
+	 * Resume a cleanup batch in parent ID and metadata ID order.
+	 *
+	 * @param array $cursor The parent and metadata IDs of the last processed row.
+	 * @return string The optional cursor condition and SQL ORDER BY clause.
+	 */
+	protected function purge_order( $cursor ) {
+
+		$owner = $this->parent_column();
+		$pk = $this->pk();
+		$after = '';
+
+		if ( isset( $cursor['owner'] ) ) {
+			$last_owner = self::metadata_id( $cursor['owner'] );
+			$last_id = self::metadata_id( $cursor['mid'] );
+			$after = "AND (main.$owner > $last_owner OR (main.$owner = $last_owner AND main.$pk > $last_id))";
+		}
+
+		// Include the metadata ID so a row still advances the cursor if a WordPress hook prevents deletion.
+		return "$after ORDER BY main.$owner, main.$pk";
 	}
 
 }
@@ -67,58 +82,33 @@ abstract class ADBC_Cleanup_Unused_Meta_Handler_Base extends ADBC_Abstract_Clean
  */
 class ADBC_Cleanup_Unused_Postmeta_Handler extends ADBC_Cleanup_Unused_Meta_Handler_Base {
 
-	protected function items_type() {
-		return 'unused_postmeta';
-	}
-	protected function table() {
+	protected function parent_table() {
 		global $wpdb;
-		return $wpdb->postmeta;
+		return $wpdb->posts;
 	}
-	protected function table_suffix() {
-		return 'postmeta';
-	}
-	protected function pk() {
-		return 'meta_id';
-	}
-	protected function parent_join() {
-		global $wpdb;
-		return "LEFT JOIN {$wpdb->posts} p ON p.ID = main.post_id";
-	}
-	protected function parent_null_test() {
-		return 'p.ID IS NULL';
-	}
+
 	protected function meta_type() {
 		return 'post';
 	}
 
 }
 
-/** Class ADBC_Cleanup_Unused_Commentmeta_Handler
- * 
+/**
+ * Class ADBC_Cleanup_Unused_Commentmeta_Handler
+ *
  * This class handles the cleanup of unused comment metadata in WordPress.
  */
 class ADBC_Cleanup_Unused_Commentmeta_Handler extends ADBC_Cleanup_Unused_Meta_Handler_Base {
 
-	protected function items_type() {
-		return 'unused_commentmeta';
-	}
-	protected function table() {
+	protected function parent_table() {
 		global $wpdb;
-		return $wpdb->commentmeta;
+		return $wpdb->comments;
 	}
-	protected function table_suffix() {
-		return 'commentmeta';
+
+	protected function parent_pk() {
+		return 'comment_ID';
 	}
-	protected function pk() {
-		return 'meta_id';
-	}
-	protected function parent_join() {
-		global $wpdb;
-		return "LEFT JOIN {$wpdb->comments} c ON c.comment_ID = main.comment_id";
-	}
-	protected function parent_null_test() {
-		return 'c.comment_ID IS NULL';
-	}
+
 	protected function meta_type() {
 		return 'comment';
 	}
@@ -132,96 +122,37 @@ class ADBC_Cleanup_Unused_Commentmeta_Handler extends ADBC_Cleanup_Unused_Meta_H
  */
 class ADBC_Cleanup_Unused_Usermeta_Handler extends ADBC_Cleanup_Unused_Meta_Handler_Base {
 
-	protected function items_type() {
-		return 'unused_usermeta';
-	}
-	protected function table() {
+	protected function parent_table() {
 		global $wpdb;
-		return $wpdb->usermeta;
+		return $wpdb->users;
 	}
-	protected function table_suffix() {
-		return 'usermeta';
-	}
-	protected function pk() {
-		return 'umeta_id';
-	}
-	protected function parent_join() {
-		global $wpdb;
-		return "LEFT JOIN {$wpdb->users} u ON u.ID = main.user_id";
-	}
-	protected function parent_null_test() {
-		return 'u.ID IS NULL';
-	}
+
 	protected function meta_type() {
 		return 'user';
 	}
 
+	/**
+	 * Count unused user metadata once because multisite shares the user meta table.
+	 *
+	 * @param array $args The cleanup filters.
+	 * @return array The matching count and size.
+	 */
 	public function count_filtered( $args = [] ) {
+
 		$args['site_id'] = get_current_blog_id();
 		return parent::count_filtered( $args );
 	}
 
+	/**
+	 * List unused user metadata from the shared user meta table.
+	 *
+	 * @param array $args The cleanup filters and pagination settings.
+	 * @return array The items on the requested page.
+	 */
 	public function list( $args ) {
+
 		$args['site_id'] = get_current_blog_id();
 		return parent::list( $args );
-	}
-
-	protected function purge_native() {
-
-		global $wpdb;
-
-		$helper = $this->delete_helper();
-		$tail = $this->delete_helper_tail_args();
-
-		$chunk = self::PURGE_CHUNK; // number of items to delete in one run
-		$deleted = 0;
-
-		while ( true ) {
-
-			$ids = $wpdb->get_col( "
-					SELECT main.{$this->pk()}
-					FROM   {$this->table()} main {$this->extra_joins()}
-					WHERE  {$this->base_where()}
-					LIMIT  {$chunk}
-				" );
-
-			if ( empty( $ids ) ) {
-				break;
-			}
-
-			foreach ( $ids as $id ) {
-				$helper( (int) $id, ...$tail );
-				$deleted++;
-			}
-
-		}
-
-		return $deleted;
-
-	}
-
-	protected function purge_sql() {
-
-		global $wpdb;
-
-		$deleted = 0;
-
-		$sql = "
-			DELETE FROM {$this->table()}
-			WHERE {$this->pk()} IN (
-				SELECT del_id FROM (
-					SELECT main.{$this->pk()} AS del_id
-					FROM   {$this->table()}  AS main
-						   {$this->extra_joins()}
-					WHERE  {$this->base_where()}
-				) AS tmp
-			)
-		";
-
-		$deleted = $wpdb->query( $sql );
-
-		return $deleted;
-
 	}
 
 }
@@ -233,26 +164,15 @@ class ADBC_Cleanup_Unused_Usermeta_Handler extends ADBC_Cleanup_Unused_Meta_Hand
  */
 class ADBC_Cleanup_Unused_Termmeta_Handler extends ADBC_Cleanup_Unused_Meta_Handler_Base {
 
-	protected function items_type() {
-		return 'unused_termmeta';
-	}
-	protected function table() {
+	protected function parent_table() {
 		global $wpdb;
-		return $wpdb->termmeta;
+		return $wpdb->terms;
 	}
-	protected function table_suffix() {
-		return 'termmeta';
+
+	protected function parent_pk() {
+		return 'term_id';
 	}
-	protected function pk() {
-		return 'meta_id';
-	}
-	protected function parent_join() {
-		global $wpdb;
-		return "LEFT JOIN {$wpdb->terms} t ON t.term_id = main.term_id";
-	}
-	protected function parent_null_test() {
-		return 't.term_id IS NULL';
-	}
+
 	protected function meta_type() {
 		return 'term';
 	}
@@ -264,47 +184,27 @@ class ADBC_Cleanup_Unused_Termmeta_Handler extends ADBC_Cleanup_Unused_Meta_Hand
  * 
  * This class handles the cleanup of oEmbed cache metadata in WordPress.
  */
-class ADBC_Cleanup_Oembed_Cache_Meta_Handler extends ADBC_Abstract_Cleanup_Handler {
+class ADBC_Cleanup_Oembed_Cache_Meta_Handler extends ADBC_Cleanup_Meta_Handler {
 
 	// Required methods from ADBC_Abstract_Cleanup_Handler
 	protected function items_type() {
 		return 'oembed_caches';
 	}
-	protected function table() {
-		global $wpdb;
-		return $wpdb->postmeta;
+
+	protected function meta_type() {
+		return 'post';
 	}
-	protected function table_suffix() {
-		return 'postmeta';
-	}
-	protected function pk() {
-		return 'meta_id';
-	}
+
 	protected function base_where() {
-		return "meta_key LIKE '_oembed_%'";
+
+		// Use LIKE for the index lookup and a byte comparison for WordPress's case-sensitive prefix.
+		return "main.meta_key LIKE '!_oembed!_%' ESCAPE '!' AND CAST(LEFT(main.meta_key, 8) AS BINARY) = '_oembed_'";
 	}
-	protected function name_column() {
-		return 'meta_key';
-	}
-	protected function value_column() {
-		return 'meta_value';
-	}
-	protected function is_all_sites_sortable() {
-		return true;
-	}
-	protected function sortable_columns() {
-		return [ 
-			'meta_id',
-			'meta_key',
-			'meta_value',
-			'size',
-			'site_id'
-		];
-	}
-	protected function delete_helper() {
-		return function ($mid) {
-			return delete_metadata_by_mid( 'post', $mid );
-		};
+
+	protected function candidate_rows() {
+
+		// Let the key filter find sparse cache entries before sorting the matching IDs.
+		return "FROM {$this->table()} main IGNORE INDEX FOR ORDER BY (PRIMARY) WHERE {$this->base_where()}";
 	}
 
 }

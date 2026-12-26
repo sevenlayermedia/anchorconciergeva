@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 
 namespace ShortPixel\Model\Converter;
 
@@ -12,20 +13,39 @@ use ShortPixel\Helper\UtilHelper as UtilHelper;
 use ShortPixel\Model\Image\ImageModel as ImageModel;
 use ShortPixel\Model\Queue\QueueItem as QueueItem;
 
+/**
+ * Converter that delegates format conversion to the ShortPixel API.
+ *
+ * Handles HEIC, TIFF, TIF, and BMP images by sending them to the remote API,
+ * placing a local placeholder while the API processes the file, and then
+ * writing the returned JPG back to disk on completion.
+ *
+ * @package ShortPixel\Model\Converter
+ */
 class ApiConverter extends MediaLibraryConverter
 {
 
+	/** @var array File extensions that this converter can handle. */
 	const CONVERTABLE_EXTENSIONS = array('heic', 'tiff', 'tif', 'bmp');
 
+	/** @var bool Whether to request thumbnails from the API alongside the main image. */
 	protected $requestAPIthumbnails = true;
 
+	/**
+	 * Determines whether the current image can be converted by this converter.
+	 *
+	 * Returns true for supported extensions, or when a placeholder has been set
+	 * (indicating an in-progress API conversion).
+	 *
+	 * @return bool True if convertable, false otherwise.
+	 */
 	public function isConvertable()
 	{
 		$fs = \wpSPIO()->filesystem();
 		$extension = $this->imageModel->getExtension();
 
 		// If extension is in list of allowed Api Converts.
-		if (in_array($extension, static::CONVERTABLE_EXTENSIONS) && $extension !== 'png') {
+		if (in_array($extension, static::CONVERTABLE_EXTENSIONS)) {
 			return true;
 		}
 
@@ -38,38 +58,48 @@ class ApiConverter extends MediaLibraryConverter
 		if (true === $this->imageModel->getMeta()->convertMeta()->isConverted()) {
 			return false;
 		}
+
+		return false;
 	}
 
-
+	/**
+	 * Modifies the queue item before it is submitted to the API.
+	 *
+	 * Strips any local 'convertto' parameters, inserts a 'convert_api' action,
+	 * forces lossless compression to avoid double-compression on thumbnails,
+	 * resets image credit counts, and calls prepareQueue() to create the placeholder.
+	 *
+	 * @param QueueItem $qItem The queue item to modify.
+	 * @param array     $args  Additional arguments; 'debug_active' suppresses prepareQueue.
+	 * @return void
+	 */
 	public function filterQueue(QueueItem $qItem, $args = [])
 	{
 		foreach ($qItem->data()->paramlist as $index => $data) {
 			if (isset($qItem->data()->paramlist[$index]['convertto'])) {
-				$paramlist = $qItem->data()->paramlist; 
+				$paramlist = $qItem->data()->paramlist;
 				unset($paramlist[$index]['convertto']);
 				$qItem->data()->paramlist = $paramlist;
 //				$item->data()->paramlist[$index]['convertto'] = 'jpg';
 			}
 		}
 
-		$prev_action = $qItem->data()->action; 
-		$qItem->data()->action = 'convert_api'; 
+		$prev_action = $qItem->data()->action;
+		$qItem->data()->action = 'convert_api';
 		$qItem->data()->addNextAction(($prev_action));
 		/*
 		if (false === is_null($qItem->data()->next_actions))
 		{
 			$qItem->data()->next_actions = array_merge($qItem->data()->next_actions, [$prev_action]);
 		}
-		else 
+		else
 		{
 			$qItem->data()->next_actions = [$prev_action];
 		} */
 
 		// Run converter to create backup and make placeholder to block similar heics from overwriting.
 		$converter_args = array('runReplacer' => false);
-		if (false === $args['debug_active']) {
-			$this->prepareQueue($converter_args);
-		}
+		$this->prepareQueue($converter_args);
 
 		//Lossless because thumbnails will otherwise be derived of compressed image, leaving to double compression.
 		if (property_exists($qItem->data(), 'compressionType')) {
@@ -187,44 +217,47 @@ class ApiConverter extends MediaLibraryConverter
 	/** Currently not in use */
 	public function convert($args = array())
 	{
-		return;
+		return false;
 	}
 
-	// Restore from original file. Search and replace everything else to death.
+	/**
+	 * Roll back an API-based conversion.
+	 *
+	 * Deliberate no-op — the API-side restore flow is handled elsewhere
+	 * (see MediaLibraryModel::restoreConversion). This override exists
+	 * only to satisfy the abstract contract.
+	 *
+	 * @return void
+	 */
 	public function restore()
 	{
-		/*$params = array('restore' => true);
-			$fs = \wpSPIO()->filesystem();
-
-			$this->setupReplacer();
-
-			$newExtension =  $this->imageModel->getMeta()->convertMeta()->getFileFormat();
-
-			$oldFileName = $this->imageModel->getFileName(); // Old File Name, Still .jpg
-			$newFileName =  $this->imageModel->getFileBase() . '.' . $newExtension;
-
-			if ($this->imageModel->isScaled())
-			{
-				 $oldFileName = $this->imageModel->getOriginalFile()->getFileName();
-				 $newFileName = $this->imageModel->getOriginalFile()->getFileBase() . '.' . $newExtension;
-			}
-
-			$fsNewFile = $fs->getFile($this->imageModel->getFileDir() . $newFileName);
-
-			$this->newFile = $fsNewFile;
-			$this->setTarget($fsNewFile);
-
-			$this->updateMetaData($params);
-	//		$result = $this->replacer->replace();
-
-			$fs->flushImageCache(); */
 	}
 
+	/**
+	 * Returns a fixed checksum indicating whether a conversion has been attempted.
+	 *
+	 * @return int Always 1.
+	 */
 	public function getCheckSum()
 	{
 		return 1; // done or not.
 	}
 
+	/**
+	 * Handles the optimized file returned by the API after a successful conversion.
+	 *
+	 * Removes the placeholder, copies the API-returned JPG to the replacement path,
+	 * updates WordPress metadata, runs the URL replacer, and marks the conversion as complete.
+	 *
+	 * @param array $optimizeData Data returned by the optimizer, containing 'files' and 'data' keys.
+	 * @return bool True on success, false on any failure.
+	 *
+	 * @todo With a placeholder, the search side is set to the placeholder .jpg
+	 *       URL, which equals the target URL, so the Replacer finds nothing to
+	 *       replace and content still pointing at the original (.heic / .tiff)
+	 *       URL is not rewritten. Suggested fix: keep the original file's URL
+	 *       as the search side.
+	 */
 	public function handleConverted($optimizeData)
 	{
 		$this->setupReplacer();
@@ -246,7 +279,7 @@ class ApiConverter extends MediaLibraryConverter
 
 			// ReplacementFile as source should not point to the placeholder file
 			$this->source_url = $fs->pathToUrl($replacementFile);
-			$this->replacer->setSource($this->source_url);
+			$this->replacer->Setup()->search()->setUrl($this->source_url);
 
 			$replacementFile->delete();
 		}
@@ -276,7 +309,7 @@ class ApiConverter extends MediaLibraryConverter
 		$res = $tempFile->copy($replacementFile);
 
 		if (true === $res) {
-			$this->newFile = $replacementFile;
+			$this->setTarget($replacementFile); // Sets newFile and the replace side of the Replacer.
 			$tempFile->delete();
 
 			$generate_metadata = true;

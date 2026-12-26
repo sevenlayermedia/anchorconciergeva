@@ -1,68 +1,68 @@
 === ShortPixel Image Optimizer - Optimize Images, Convert WebP & AVIF ===
 Contributors: ShortPixel
 Tags: convert webp, optimize images, image optimization, resize, compress images
-Requires at least: 4.8.0
-Tested up to: 6.9
+Requires at least: 5.9.0
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 6.4.3
+Stable tag: 6.6.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Optimize images & PDFs smartly. Create and compress next-gen WebP and AVIF formats. Smart crop and resize.
+Compress images & PDFs automatically, convert to WebP & AVIF, and generate SEO-friendly filenames with AI. Bulk optimization, smart crop & resize.
 
 == Description ==
 
-###🚀 The Ultimate Image Optimization Plugin for WordPress###
+### 🚀 The Ultimate Image Optimization Plugin for WordPress ###
 
-**⚡ Boost your site’s speed instantly! Optimize images and PDFs with one click, bulk compress to WebP and AVIF, use lazy loading, and resize images.**
+**⚡ Speed up your website with automatic image compression, WebP and AVIF conversion, and bulk optimization. Optimize images and PDFs, resize large uploads, and reduce file sizes with minimal setup.**
 
-Increase your website's SEO ranking, number of visitors, and ultimately your sales by optimising any image or PDF document on your website.
+Smaller images help your pages load faster, giving visitors a smoother experience, supporting your website’s SEO, and helping turn more visits into conversions.
 
-The <a href="https://shortpixel.com" target="_blank">ShortPixel</a> plugin is a lightweight, user-friendly, install-and-forget solution for image optimization.
-It is designed to work with any website type, whether it's a small blog or a large WooCommerce-powered online store with tens of thousands of products.
-Additionally, it's an excellent choice for agencies, offering unlimited image optimization credits for a flat monthly fee.
+### 🆕 New! AI image renaming and assistant support ###
+
+* AI-generated, SEO-friendly filenames - Say goodbye to generic filenames like "IMG00931.JPG". Automatically generate descriptive, SEO-friendly filenames for new uploads or existing images not yet used in published content.
+* Manual file renaming - Rename images directly from the Media Library, including their thumbnails, WebP/AVIF versions, and backups.
+* Multisite network settings - Manage ShortPixel settings across your network from one place.
+* WPML and WP Offload Media compatibility - File renaming supports WPML Media Translation and WP Offload Media, including images stored only in the cloud.
+* AI assistants and MCP support - Connected AI assistants can optimize and restore images, run bulk jobs, generate or undo AI Image SEO data, check statistics and credits, and adjust settings through the WordPress Abilities API and WordPress MCP Adapter. Actions follow your WordPress user's permissions. <a href="https://shortpixel.com/knowledge-base/article/shortpixel-ai-assistants-mcp/?utm_source=wp-repository&utm_medium=referral" target="_blank">Read more</a>.
+
+The <a href="https://shortpixel.com/?utm_source=wp-repository&utm_medium=referral" target="_blank">ShortPixel</a> plugin is a lightweight, user-friendly, install-and-forget solution for image optimization.
+It is designed to work with any website type, whether it's a small blog or a large WooCommerce-powered online store with tens of thousands of products. 
 
 = 🎬 Ready for a Quick DEMO of our Top Image Optimization Tool? =
 Test our plugin <a href="https://demo.tastewp.com/shortpixel-image-optimiser" target="_blank">here</a>.
-Make an instant <a href="https://shortpixel.com/image-compression-test" target="_blank">image compression test</a> of your site or <a href="https://shortpixel.com/online-image-compression" target="_blank">compress some images</a> to test our optimization algorithms.
+Run an instant <a href="https://shortpixel.com/image-compression-test?utm_source=wp-repository&utm_medium=referral" target="_blank">image compression test</a> on your site, or try out our image compressor and <a href="https://shortpixel.com/online-image-compression?utm_source=wp-repository&utm_medium=referral" target="_blank">compress some images</a> to test our optimization algorithms. 
 
 == 💡 Why is ShortPixel the best choice for image optimization or PDF compression? ==
 
-### 🆕 New! Brand new AI features ###
+### 🤖 AI image features ###
 
 * AI Image Upscale (2x, 3x, 4x) - Upscale smaller images with high-quality AI upscaling, perfect for retina displays and crisp visuals.
-* AI Background Removal – Instantly remove background from your images with one click, ideal for creating clean product photos. After the background is removed, your image can have a transparent background or be filled with a single solid color.
-* AI Image Titles - In addition to ALT text, captions, and descriptions, you can now generate smart image titles using AI for better SEO.
+* AI Background Removal - Instantly remove background from your images with one click, ideal for creating clean product photos. After the background is removed, your image can have a transparent background or be filled with a single solid color.
+* AI Image Titles - In addition to ALT text, captions, and descriptions, generate smart image titles using AI for better SEO.
 * Bulk Remove AI Data - Easily clear all AI-generated image SEO data in one go.
+* Prefix/suffix for AI SEO data - Add custom text before or after AI-generated image SEO data to keep it consistent across your site
 
-### 🆕 New! Freshly added AI Image SEO features ###
+### 🔎 AI Image SEO features ###
 
-* AI-powered image SEO – Automatically generate ALT text, captions, and image descriptions for all your images.
-* Bulk mode – Mass-generate and update details for all your images.
-* Preview mode – Test and fine-tune AI results before applying new ALT texts and descriptions in bulk.
-* Multilingual – Support for 100+ languages.
-* WooCommerce – Seamless support for WooCommerce product images.
-* Unlimited credits – AI-generate image titles, captions, and more with our Unlimited plan.
-* Accessibility – Improve website accessibility by generating all the necessary metadata for each image.
-
-### Freshly added features ###
-
-* Compress WebP images – ShortPixel now also <a href="https://shortpixel.com/blog/introducing-smartcompress/" target="_blank">smartly compresses</a> all your existing WebP images.
-* Added support for serving CSS, JS and fonts from our global CDN.
-* Save & Restore option for all settings – ideal for agencies and users managing multiple websites.
-* Decide whether AI bots can use your images for machine learning (ML) training, or <a href="https://shortpixel.com/blog/prevent-ai-data-mining-on-images/" target="_blank">block them entirely</a>.
-* You can now exclude images from optimization based on their upload date, perfect for skipping older or already optimized media.
-* Filter and select images in bulk using date-based criteria, giving you precise control over what gets optimized and when.
+* AI-powered image SEO - Automatically generate ALT text, captions, and image descriptions for all your images.
+* SEO-friendly filenames – Let AI generate descriptive filenames for new uploads or images not yet used in published content, without breaking existing links.
+* Bulk mode - Mass-generate and update details for all your images.
+* Preview mode - Test and fine-tune AI results before applying new ALT texts and descriptions in bulk.
+* Multilingual - Support for 100+ languages.
+* WooCommerce - Seamless support for WooCommerce product images.
+* Unlimited credits - AI-generate image titles, captions, and more with our Unlimited AI plan.
+* Accessibility - Improve website accessibility by generating all the necessary metadata for each image.
 
 ### 🌍 Faster Websites for Global Audiences ###
 
-The ShortPixel plugin now includes a built-in global Content Delivery Network (CDN). This powerful feature ensures that ShortPixel-optimized WebP and AVIF images, as well as your website’s CSS and JavaScript files, are delivered quickly and efficiently to any location worldwide, minimizing delays and improving load times.
-
-By leveraging this built-in solution, you enhance the user experience, reduce server strain, boost SEO performance, and simplify website management — all with minimal effort.
+Improve your website's loading speed with ShortPixel's built-in global Content Delivery Network (CDN). Deliver optimized WebP and AVIF images, along with CSS, JavaScript, and font files, from locations closer to your visitors. The result? Faster loading times, better website performance, and less strain on your server.
 
 ### 📸 Resize and Compress Images Without Losing Quality ###
 
-* Popular plugin with over 300,000 active installations – according to WordPress
+Automatically resize large images and compress image files, saving you the work of editing each upload manually.
+
+* Popular plugin with over 300,000 active installations - according to WordPress
 * Compress JPG (and its variations: JPEG, JPEG 2000, JPEG XR), PNG, GIF (still or animated) images, and also PDF documents.
 * Option to automatically convert PNG to JPG if that results in smaller images (ideal for large PNG pictures).
 * CMYK to RGB conversion.
@@ -71,66 +71,75 @@ By leveraging this built-in solution, you enhance the user experience, reduce se
 ### 🌟 Lossy and Lossless image compression ###
 
 Both **Lossy and Lossless image compression** are available for the most common image types (JPG, PNG, GIF, WebP, and AVIF) plus PDF files.
-We also offer **Glossy** JPEG compression which is a very high-quality lossy optimization algorithm. Especially designed for photographers or for high-quality product pictures.
-Optimized images lead to a better user experience, improved PageSpeed Insights or GTmetrix results, higher Google PageRank, and more visitors.
+We also offer **Glossy** JPEG compression, a high-quality lossy optimization algorithm designed especially for photographers and websites featuring high-quality product pictures.
+Optimized images improve website performance and user experience, help achieve better PageSpeed Insights and GTmetrix scores, and may even increase conversions. Choose Lossless for pixel-perfect image quality, Glossy for an excellent balance between quality and compression, or Lossy for maximum file size reductions.
 
-### 🔄 Convert WebP and AVIF Formats ###
+
+### 🔄 Convert Images to WebP and AVIF ###
+
+ShortPixel includes both a WebP converter and an AVIF converter, with options for generating and delivering the converted files.
 
 * Option to automatically convert JPEG, PNG, or GIF to WebP and AVIF for better performance and improved Google ranking.
-* Automatically optimize your existing WebP files with ShortPixel's SmartCompress algorithm.
+* Automatically optimize your existing WebP files with ShortPixel's <a href="https://shortpixel.com/blog/introducing-smartcompress/?utm_source=wp-repository&utm_medium=referral" target="_blank">SmartCompress</a> algorithm.
 * Animated GIFs can be automatically converted to much smaller animated WebP or AVIF files.
 * Option to include next-gen images (WebP and AVIF) in front-end pages with a single click using the <picture> tag.
 
 ### 📦 Bulk Image Optimization and Background Image Processing ###
 
-* New! With 'Background mode,' images can now be optimized without needing to keep a browser tab open.
+Use the bulk image optimizer for bulk image compression and bulk image optimization. You can bulk compress images in a single workflow.
+
+* With 'Background mode,' images can be optimized without needing to keep a browser tab open.
 * Easily add recurring cron jobs for background optimization, ideal for sites where users upload images via the front end.
-* Bulk-optimize all images in the Media Library or any gallery with a single click.
+* Bulk-optimize all images in the Media Library or any gallery with a single click. Use this media optimizer to optimize Media Library images without processing each file manually.
+* Filter and select images in bulk using date-based criteria, giving you precise control over what gets optimized and when.
 * Full WP-CLI support for background processing, especially useful for large Media Libraries.
 
 ### 🔥 Performance and Automatic Image Optimization ###
 
 ShortPixel uses minimal resources and works well with any shared, cloud, VPS, or dedicated web hosting. It can optimize any image on your website, including those not listed in the Media Library, such as images in galleries or those added directly via FTP.
-All optimization is performed using ShortPixel's Image Optimization Cloud, so your hosting resources remain unaffected.
+All optimization is performed using ShortPixel's Image Optimization Cloud, so your hosting resources remain unaffected. Automatic image optimization lets you optimize images on upload.
 
-* New! Automatic scan of Custom media folders for new images using cron jobs.
+* Automatic scan of Custom media folders for new images using cron jobs.
 * Skip already optimized images to avoid redundant processing.
 
 ### 🎨 Compatibility with Popular Themes, Page Builders, and Media Library Plugins ###
 
-* Works great for eCommerce websites using WooCommerce and other plugins.
+* Works great for eCommerce websites using WooCommerce and other plugins. WooCommerce image optimization helps reduce the file sizes of your product photos.
 * Compatible with NextGEN Gallery, Modula, Foo Gallery, and other galleries or sliders.
 * Fully compatible with WP Retina 2x, including automatic compression of retina images.
-* Works seamlessly with WordPress multisite installs (sub-folders or sub-domains) using a single API key.
-* Compatible with WPML and WPML Media plugins.
-* Fully compatible with WP Offload Media plugin.
+* Works seamlessly with WordPress multisite installs (sub-folders or sub-domains) using a single API key, with settings that can be managed at network level.
+* Fully compatible with WPML and WPML Media Translation, including file renaming.
+* Fully compatible with WP Offload Media plugin, including file renaming.
 * Supports both HTTPS and HTTP websites.
 * Compatible with virtually all hosting providers.
 * Integrates with Gravity Forms' post_image field type to optimize images upon upload.
 * Works with watermarking plugins.
 * Integrates directly with Cloudflare via a Cloudflare Token, automatically synchronizing updates with Cloudflare cache.
-* **New! HEIC file support**
-With ShortPixel, you can now add images in Apple's HEIC format directly from your iPhone. They will be automatically converted to JPG and optimized according to your settings. Easy!
- <a href="https://shortpixel.com/knowledge-base/article/heic-apple-images-support-in-shortpixel-image-optimizer/" target="_blank">Read more</a>.
+* **HEIC file support**
+With ShortPixel, you can add images in Apple's HEIC format directly from your iPhone. They will be automatically converted to JPG and optimized according to your settings. Easy!
+ <a href="https://shortpixel.com/knowledge-base/article/heic-apple-images-support-in-shortpixel-image-optimizer/?utm_source=wp-repository&utm_medium=referral" target="_blank">Read more</a>.
 
 ### 🔧 Advanced Image Optimization Features ###
 
-* NEW Smart Cropping: Generate <a href="https://shortpixel.com/knowledge-base/article/what-is-smart-cropping/">subject-centered</a> thumbnails using AI, ideal for eCommerce websites.
+* Smart Cropping: Generate <a href="https://shortpixel.com/knowledge-base/article/what-is-smart-cropping/?utm_source=wp-repository&utm_medium=referral">subject-centered</a> thumbnails using AI, ideal for eCommerce websites.
 * Optimize thumbnails and featured images, with options to exclude individual thumbnails from optimization.
 * Advanced exclusion options (exclude images based on filename, path, size, or complex regex).
+* Exclude images from optimization based on their file size, perfect for skipping very small images or large images that photographers need to keep in their original, full format.
 * Ability to optimize any image, including those in NextGEN Gallery and other image galleries or sliders.
-* Option to scale images down, with two automatic resizing options for large images (applicable to featured images).
+* Option to scale images down, with two automatic resizing options for large images (applicable to featured images). Optimize image dimensions before serving large uploads.
 * Option to deactivate auto-optimization of images on upload.
-* Keep or remove EXIF data from images, which is especially useful for photographers or for enhanced privacy.
+* Keep or remove EXIF data from images, which is especially useful for photographers or for enhanced privacy. Combine photo optimization with the metadata settings that suit your photography workflow.
 * Easily test lossy, glossy, or lossless versions of images with a single click in the Media Library.
-* 100MB filesize limit
+* 100MB file size limit
 
 ### 🛡️ Backup and Safety ###
 
 * Safe to test and use: original images are backed up locally and can be restored with a single click (either individually or in bulk).
+* Smart Backups: Save disk space by backing up only the main image. When restoring, thumbnails are automatically regenerated based on current settings.
+* Automatic Backup Cleanup: Set rules to automatically delete old backups after a chosen period.
 * No credits are used for images optimized by less than 5%
-* Save & Restore option for all settings – ideal for agencies and users managing multiple websites.
-* Decide whether AI bots can use your images for machine learning (ML) training, or block them entirely
+* Save & Restore option for all settings - ideal for agencies and users managing multiple websites.
+* Decide whether AI bots can use your images for machine learning (ML) training, or <a href="https://shortpixel.com/blog/prevent-ai-data-mining-on-images/?utm_source=wp-repository&utm_medium=referral" target="_blank">block them entirely</a>.
 
 ### 📊 Reporting, Analytics, Compliance and Customer Support ###
 
@@ -138,17 +147,17 @@ With ShortPixel, you can now add images in Apple's HEIC format directly from you
 * 24/7 stellar support.
 * We are fully GDPR compliant.
 
-**🚀 <a href="https://shortpixel.com/pricing" target="_blank">New Plan: ShortPixel Unlimited</a>**
+**🚀 <a href="https://shortpixel.com/pricing?utm_source=wp-repository&utm_medium=referral" target="_blank">ShortPixel Unlimited Plan</a>**
 This is the ideal monthly plan for web agencies or website owners with multiple sites and frequent image uploads.
-It allows you to optimize an unlimited number of images with ShortPixel Image Optimizer or use <a href=”https://wordpress.org/plugins/shortpixel-adaptive-images/”>ShortPixel Adaptive Images</a> without worrying about CDN traffic limits.
-Read more details on our <a href="https://shortpixel.com/knowledge-base/article/how-does-the-unlimited-plan-work/" target="_blank">dedicated page</a>.
+It allows you to optimize an unlimited number of images with ShortPixel Image Optimizer or use <a href="https://wordpress.org/plugins/shortpixel-adaptive-images/">ShortPixel Adaptive Images</a> without worrying about CDN traffic limits.
+Read more details on our <a href="https://shortpixel.com/knowledge-base/article/how-does-the-unlimited-plan-work/?utm_source=wp-repository&utm_medium=referral" target="_blank">dedicated page</a>.
 
-* **free optimization credits for non-profits**, <a href="https://shortpixel.com/contact" target="_blank">contact us</a> for details
+* **free optimization credits for non-profits**, <a href="https://shortpixel.com/contact?utm_source=wp-repository&utm_medium=referral" target="_blank">contact us</a> for details
 
 **💸 How much does it cost?**
 ShortPixel comes with 100 free credits per month, and additional unlimited monthly credits can be purchased for $9.99.
 One-time credit packages that never expire are available starting at $19.99.
-Check out <a href="https://shortpixel.com/pricing" target="_blank">our prices</a>.
+Check out <a href="https://shortpixel.com/pricing?utm_source=wp-repository&utm_medium=referral" target="_blank">our prices</a>.
 
 > **🌟 Testimonials:**
 > ★★★★★ **A Super Plugin works very well 62% reduction overall.** [robertvarns](https://wordpress.org/support/topic/a-super-plugin-works-very-well-62-reduction-overall/)
@@ -160,7 +169,7 @@ Check out <a href="https://shortpixel.com/pricing" target="_blank">our prices</a
 
 [youtube https://www.youtube.com/watch?v=FVPWeNsJWss]
 
-Help us spread the word by recommending ShortPixel to your friends and collect **100 lifetime monthly additional image credits for each referred active user**. Make money by promoting a great plugin with our <a href="https://shortpixel.com/free-sign-up-affiliate" target="_blank">30% commission affiliate program</a>.
+Help us spread the word by recommending ShortPixel to your friends and collect **100 lifetime monthly additional image credits for each referred active user**. Make money by promoting a great plugin with our <a href="https://shortpixel.com/free-sign-up-affiliate?utm_source=wp-repository&utm_medium=referral" target="_blank">30% commission affiliate program</a>.
 
 **🛠️ Other plugins by ShortPixel**
 
@@ -170,11 +179,11 @@ Help us spread the word by recommending ShortPixel to your friends and collect *
 * [reGenerate Thumbnails Advanced](https://wordpress.org/plugins/regenerate-thumbnails-advanced/) - Easily regenerate thumbnails
 * [Resize Image After Upload](https://wordpress.org/plugins/resize-image-after-upload/) - Automatically resize each uploaded image
 * [WP SVG Images](https://wordpress.org/plugins/wp-svg-images/) - Secure upload of SVG files to Media Library 
-* [ShortPixel Critical CSS](https://wordpress.org/plugins/shortpixel-critical-css/) - Automatically generate above-the-fold CSS for fatster loading times and better SEO scores
+* [ShortPixel Critical CSS](https://wordpress.org/plugins/shortpixel-critical-css/) - Automatically generate above-the-fold CSS for faster loading times and better SEO scores
 
 **📩 Get in touch!**
 
-* Email <a href="https://shortpixel.com/contact" target="_blank">https://shortpixel.com/contact</a>
+* Email <a href="https://shortpixel.com/contact?utm_source=wp-repository&utm_medium=referral" target="_blank">https://shortpixel.com/contact</a>
 * Twitter <a href="https://twitter.com/shortpixel" target="_blank">https://twitter.com/shortpixel</a>
 * Facebook <a href="https://www.facebook.com/ShortPixel" target="_blank">https://www.facebook.com/ShortPixel</a>
 * LinkedIn <a href="https://www.linkedin.com/company/shortpixel" target="_blank">https://www.linkedin.com/company/shortpixel</a>
@@ -184,7 +193,7 @@ Help us spread the word by recommending ShortPixel to your friends and collect *
 Let's get the ShortPixel plugin running on your WordPress website:
 
 
-1. Sign up using your email at <a href="https://shortpixel.com/wp-apikey" target="_blank">https://shortpixel.com/wp-apikey</a>.
+1. Sign up using your email at <a href="https://shortpixel.com/wp-apikey?utm_source=wp-repository&utm_medium=referral" target="_blank">https://shortpixel.com/wp-apikey</a>.
 2. You will receive your personal API key in a confirmation email, to the address you provided.
 3. Upload the ShortPixel plugin to the /wp-content/plugins/ directory
 4. Use your unique API key to activate the ShortPixel plugin in the 'Plugins' menu in WordPress.
@@ -197,7 +206,7 @@ Let's get the ShortPixel plugin running on your WordPress website:
 = How does ShortPixel compare to other image optimisation plugins (e.g Smush, Imagify, TinyPNG, Kraken, EWWW, Optimole)?  =
 	ShortPixel consistently has better compression rates along with more features, backup support and has very affordable one-time or monthly plans.
 	Here are a couple of independent reviews:
-	AuthorityHacker - "ShortPixel is our tool of choice, simply because it’s pretty much automated – we just let it do its thing." (<a href="https://www.authorityhacker.com/best-wordpress-image-optimizer/" target="_blank">read full review</a>)
+	AuthorityHacker - "ShortPixel is our tool of choice, simply because it’s pretty much automated - we just let it do its thing." (<a href="https://www.authorityhacker.com/best-wordpress-image-optimizer/" target="_blank">read full review</a>)
 	WP Modula - "One of the reasons I’m personally a huge fan of ShortPixel is the built-in support for next-gen image formats like WebP." (<a href="https://wp-modula.com/the-best-wordpress-image-optimization-plugins/" target="_blank">read full review</a>)
 
 = Can I use the same API Key on multiple web sites? =
@@ -205,10 +214,10 @@ Let's get the ShortPixel plugin running on your WordPress website:
     As long as you have available credits, you can use a single API Key on as many websites as you wish!
 
 = What plan is better for me? What do you recommend? =
-	Everyone has different needs, but generally, we recommend getting a One-Time plan to optimize your whole Media Library and then get a Monthly plan to optimize your future uploads. To learn more, have a look at <a href="https://shortpixel.com/knowledge-base/article/monthly-plans-vs-one-time-plans/" target="_blank">this comparison</a>
+	Everyone has different needs, but generally, we recommend getting a One-Time plan to optimize your whole Media Library and then get a Monthly plan to optimize your future uploads. To learn more, have a look at <a href="https://shortpixel.com/knowledge-base/article/monthly-plans-vs-one-time-plans/?utm_source=wp-repository&utm_medium=referral" target="_blank">this comparison</a>
 
-= I don't know how many thumbnails do I have, what plan should I take?
-	To know how many thumbnails you have, just install the plugin and go to Media > Bulk ShortPixel. The plugin will tell you how many thumbnails you've got. Based on this, have a look at <a href="https://shortpixel.com/pricing" target="_blank">our plans</a>
+= How many thumbnails do I have, and which plan should I choose? =
+	To know how many thumbnails you have, just install the plugin and go to Media > Bulk ShortPixel. The plugin will tell you how many thumbnails you've got. Based on this, have a look at <a href="https://shortpixel.com/pricing?utm_source=wp-repository&utm_medium=referral" target="_blank">our plans</a>
 
 = Can I upgrade/downgrade easily my plan? =
 	Of course. You can upgrade or downgrade your plans in a couple of clicks from your account on shortpixel.com.
@@ -238,7 +247,7 @@ Let's get the ShortPixel plugin running on your WordPress website:
 
 = Do you have one-time plans? =
     Yes we do.
-    The credits that come with our <a href="https://shortpixel.com/plans" >one-time plans</a> never expire. Yummy! :-)
+    The credits that come with our <a href="https://shortpixel.com/pricing-one-time?utm_source=wp-repository&utm_medium=referral" >one-time plans</a> never expire. Yummy! :-)
 
 = What happens to my existing images? =
     Your existing images are replaced with the optimized ones.
@@ -276,7 +285,7 @@ where `APIKEY` is the API Key received upon sign up.
     ShortPixel not only offers the best compression for JPEG, PNG, GIF, and PDF files but it also saves you a lot of time. You just install it on your site and then ShortPixel will take care that all the images on your site are immediately optimized after upload.
 
 = Does optimizing images affect my ALT tags? =
-    No, ShortPixel only optimizes images, it won't touch anything else like your HTML/CSS.
+    Image compression does not change your ALT text. If you enable AI Image SEO, ShortPixel can also generate image metadata according to your selected settings.
 
 = If I stop using ShortPixel will my images remain optimized? =
     Absolutely!
@@ -284,7 +293,7 @@ where `APIKEY` is the API Key received upon sign up.
 
 = Do I have to pay monthly or one time? =
     We have both options available.
-    One-time credits never expire and are a bit more expensive. Check out our prices <a href="https://shortpixel.com/pricing" >here</a>
+    One-time credits never expire and are a bit more expensive. Check out our prices <a href="https://shortpixel.com/pricing-one-time?utm_source=wp-repository&utm_medium=referral" >here</a>
 
 = When can I cancel a monthly plan? =
     Whenever you want.
@@ -296,20 +305,20 @@ where `APIKEY` is the API Key received upon sign up.
 = Do you have an API? =
     Yes, we have several APIs and tools.
     You can learn more about it here:
-    <a href="https://shortpixel.com/api-tools">https://shortpixel.com/api-tools</a>
+    <a href="https://shortpixel.com/api-tools?utm_source=wp-repository&utm_medium=referral">https://shortpixel.com/api-tools</a>
 
 = Can I use the ShortPixel WP plugin on a localhost installation? =
     Unfortunately not :-(
     But you can use either our command line tool or our web tool
-    <a href="https://shortpixel.com/web-tool-docs">https://shortpixel.com/web-tool-docs</a>
-    <a href="https://shortpixel.com/cli-docs">https://shortpixel.com/cli-docs</a>
+    <a href="https://shortpixel.com/web-tool-docs?utm_source=wp-repository&utm_medium=referral">https://shortpixel.com/web-tool-docs</a>
+    <a href="https://shortpixel.com/cli-docs?utm_source=wp-repository&utm_medium=referral">https://shortpixel.com/cli-docs</a>
 
 = How does resizing work? =
     If you choose the option to resize images on your site, then the featured image can be resized to a predefined size while keeping its aspect and proportions intact. The associated thumbs won't be resized.
     Using this option you can safely upload original images safely without needing to apply any pre-processing to make them smaller.
 
-= Will ShortPixel work if my website is using CloudFare? =
-    Absolutely! Sometimes you'll need to make sure you whitelist some IPs, just <a href="https://shortpixel.com/contact">contact us</a> and we'll assist you with that.
+= Will ShortPixel work if my website is using CloudFlare? =
+    Absolutely! Sometimes you'll need to make sure you whitelist some IPs, just <a href="https://shortpixel.com/contact?utm_source=wp-repository&utm_medium=referral">contact us</a> and we'll assist you with that.
 
 = Where do I report security bugs found in this plugin? =
 Please report security bugs found in the source code of the ShortPixel Image Optimizer plugin through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/shortpixel-image-optimiser). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
@@ -321,10 +330,10 @@ Chatbase [ToS](https://www.chatbase.co/legal/terms).
 
 = I’m stuck. What do I do? =
 
-The ShortPixel team is here to help. <a href="https://shortpixel.com/contact">Contact us</a>!
+The ShortPixel team is here to help. <a href="https://shortpixel.com/contact?utm_source=wp-repository&utm_medium=referral">Contact us</a>!
 
 = How do I compress images without losing quality in WordPress? =
-The best way to compress images without losing quality in WordPress is by using the ShortPixel plugin. ShortPixel automatically compresses images with lossless compression, ensuring the visual quality remains intact while significantly reducing file sizes. Once installed, it optimizes your images in just one click, improving your website's loading speed and SEO performance. You can bulk optimize existing images or compress new ones as you upload them, all without sacrificing quality, making it an ideal solution for maintaining high-quality visuals and fast site performance.
+Select Lossless compression in ShortPixel’s settings to reduce file sizes without changing image quality. You can apply it to existing images in bulk and automatically compress new uploads. The reduction in file size depends on the original image.
 
 = What is image optimization? =
 
@@ -332,9 +341,9 @@ Image optimization is reducing the file size of images without compromising thei
 
 = How to optimize a WordPress image? =
 
-The best way to optimize a WordPress image is by using the ShortPixel plugin. ShortPixel automatically optimizes images with both lossless and lossy compression options, reducing file size while keeping high visual quality. Once installed, it optimizes your images in one click, improving your site's load speed and SEO. You can bulk optimize existing images or new uploads, ensuring fast site performance without sacrificing image quality, making it the ideal solution for WordPress image optimization.
+Install ShortPixel, connect your API key, and choose your compression settings. Run Bulk ShortPixel to optimize existing images, or enable automatic optimization for new uploads. You can also generate WebP and AVIF versions and resize large images.
 
-= How to SEO optimize images? =
+= How do I optimize images for SEO? =
 
 To SEO optimize images in wordpress, use the ShortPixel plugin to compress and convert them without losing quality, reducing load times—a key SEO factor. Add descriptive file names and alt text with relevant keywords to help search engines understand your images. Additionally, resize images to appropriate dimensions and consider converting them to WebP for faster performance. ShortPixel makes this entire process easy, helping improve both your SEO rankings and site speed.
 
@@ -353,38 +362,10 @@ upon successful optimization;
 before restoring an image from backup;
 
 `do_action("shortpixel_after_restore_image", $post_id);`
-after succesful restore;
-
-For version 4.22.10 and earlier:
-
-`apply_filters("shortpixel_backup_folder", $backup_folder, $main_file_path, $sizes);`
-just before returning the ShortPixel backup folder, usually /wp-content/uploads/ShortpixelBackups. The `$sizes` are the sizes array from metadata;
-
-For version 5.0.0 and later:
-
-`$directory = apply_filters("shortpixel/file/backup_folder", $directory, $file);`
-just before returning the ShortPixel backup folder, usually /wp-content/uploads/ShortpixelBackups).
-
-`apply_filters('shortpixel_image_exists', file_exists($path), $path, $post_id);`
-post ID is not always set, only if it's an image from Media Library;
+after successful restore;
 
 `apply_filters('shortpixel_image_urls', $URLs, $post_id);`
 filters the URLs that will be sent to optimisation, `$URLs` is a plain array;
-
-<strong>The filter below is deprecated starting with version 5.0.0!</strong>
-
-`apply_filters('shortpixel/db/chunk_size', $chunk);`
-the `$chunk` is the value ShortPixel chooses to use as the number of selected records in one query (based on total table size), some hosts work better with a different value;
-
-For version 4.22.10 and earlier:
-
-`apply_filters('shortpixel/backup/paths', $PATHs, $mainPath);`
-filters the array of paths of the images sent for backup and can be used to exclude certain paths/images/thumbs from being backed up, based on the image path. `$mainPath` is the path of the main image, while `$PATHs` is an array with all files to be backed up (including thumbnails);
-
-For version 5.0.0 and later:
-
-`apply_filters('shortpixel/image/skip_backup', false, $this->getFullPath(), $this->is_main_file)`
-filters the images that are skipped or not from the backup. Return true for the type of images to be skipped in the backup. If you check if `is_main_file` is true and return false (do not skip backup), while while otherwise returning true, the backup will be kept only for the main image. We suggest using it in conjuction with this action that fires right after the restore from backup is done:
 
 `do_action('shortpixel/image/after_restore', $this, $this->id, $cleanRestore);`
 This action can be used to cleanup the meta data from the database, regenerate thumbnails after restoring the main file, writing the updated meta data, etc.
@@ -396,9 +377,9 @@ filters the array (`$sizes`) of image sizes that can be excluded from processing
 filters the list of parameters sent to the API so that resizing can be performed more granularly;
 
 `apply_filters('shortpixel/api/request', $requestParameters, $item_id);`
-filters the parameters sent to the optimization API (through `$requestParameters`), described in detail here: <a href="https://shortpixel.com/api-docs" target="_blank">ShortPixel Reducer API</a>; `$item_id` contains the ID of the Media Library item, or the ID of the Custom Media item (when used). In short, this filter can be used to alter any parameters sent to the API, depending on the needs. For example, you can set different resize parameters for different post types, different compression levels, remove EXIF or not, covert WebP/AVIF, and basically any other parameter that is sent to the API for a specific image (together with all its thumbnails).
+filters the parameters sent to the optimization API (through `$requestParameters`), described in detail here: <a href="https://shortpixel.com/api-docs?utm_source=wp-repository&utm_medium=referral" target="_blank">ShortPixel Reducer API</a>; `$item_id` contains the ID of the Media Library item, or the ID of the Custom Media item (when used). In short, this filter can be used to alter any parameters sent to the API, depending on the needs. For example, you can set different resize parameters for different post types, different compression levels, remove EXIF or not, convert WebP/AVIF, and basically any other parameter that is sent to the API for a specific image (together with all its thumbnails).
 
-This filter enables the background ShortPixel processing in additional pages (see <a href="https://shortpixel.com/knowledge-base/article/on-what-pages-does-spio-optimize-images/" target="_blank">here</a> the original list). Here's an example of this filter that enables the processing on the Comments screen (to be placed in your functions.php file):
+This filter enables the background ShortPixel processing in additional pages (see <a href="https://shortpixel.com/knowledge-base/article/on-what-pages-does-spio-optimize-images?utm_source=wp-repository&utm_medium=referral" target="_blank">here</a> the original list). Here's an example of this filter that enables the processing on the Comments screen (to be placed in your functions.php file):
 
 `
 add_filter('shortpixel/init/optimize_on_screens', function ($screens) {
@@ -446,16 +427,6 @@ Disable the feedback survey when the plugin is deactivated:
 
 `define('SHORTPIXEL_SKIP_FEEDBACK', true);`
 
-Hide the Cloudflare settings by defining these constants in wp-config.php:
-
-`define('SHORTPIXEL_CFTOKEN', 'the Cloudflare API token that has Purge Cache right');`
-`define('SHORTPIXEL_CFZONE', 'The Zone ID from the domain settings in Cloudflare');`
-
-Add HTTP basic authentication credentials by defining these constants in wp-config.php
-
-`define('SHORTPIXEL_HTTP_AUTH_USER', 'user');`
-`define('SHORTPIXEL_HTTP_AUTH_PASSWORD', 'pass');`
-
 == Screenshots ==
 
 1. Select bulk optimization options. (Media -> Bulk ShortPixel)
@@ -487,495 +458,328 @@ Add HTTP basic authentication credentials by defining these constants in wp-conf
 14. Check other optimized images' status - themes or other plugins' images. (Media>Other Media)
 
 == Changelog ==
+= 6.6.4 =
 
-= 6.4.3 =
+🎄 The Christmas Security Release
 
-❄️ The Snowy Update
+Release Date: December 24, 2026
 
-Release Date: January 29, 2026
+⚙️ Improvements
 
-🛡️ Security Fix
+* Block Editor Uploads on WordPress 7.1+: When the thumbnails of an upload are created in the browser, the image is now optimized after the upload is complete, so the main image, the original and every thumbnail are optimized once and stored on the right file. The AI SEO data on upload follows the same rule.
+* WordPress VIP and Local Stream Wrappers: Upload folders that work through a local stream wrapper (such as `vip://` on WordPress VIP) are now handled as regular folders. Developers can list remote wrappers with the new `shortpixel/filesystem/remote_stream_schemes` filter.
+* Own Permission for Change Filename: Renaming an image by hand now has its own permission, `image_rename`, which can be restricted through the `shortpixel/init/permissions` filter (for example to editors and up). Users without it no longer see the File Name field.
+* Multisite Bulk Options: When the network settings are applied to all sites, the options they dictate are shown locked on the Bulk Processing screen of a sub-site, with a short explanation, and are no longer changed by a bulk run.
+* Debug Log: The log is now kept in its own protected folder inside the backup folder, its location is shown in the debug settings, and the API key is no longer written into it.
+* Lighter Front End: The admin notices are now loaded on admin pages only.
+* Under the Hood: The plugin code now uses strict type checking.
 
-* Editor-Level Access Patch: Fixed a potential vulnerability (responsibly reported by the WordFence team) where an authenticated Editor user could access arbitrary files.
+🔒 Security
 
-🛠️ Fixes & Improvements
+* Change Filename Extension: A rename can no longer change the extension of a file, preventing a potential Remote Code Execution, safely disclosed by the PatchStack team. The same rule now applies to thumbnails, WebP/AVIF versions, backups and files stored with WP Offload Media.
+* XSS Fix: The order and search parameters of the Custom Media screens are now validated and escaped, preventing a potential reflected cross-site scripting issue, also disclosed safely by the PatchStack team.
+* CDN Delivery: Only the attributes that hold an image address are rewritten, and an address containing quotes or angle brackets is skipped, so the surrounding image tag can no longer be altered, again, thanks to the PatchStack team!
+* AI Alt Text in Content: When an AI alt text is written into your posts, only the alt attribute of the image is changed and the rest of the tag is kept exactly as it was stored.
+* Log File Access: The debug log is now protected against being read by requesting its address directly.
+* Output Escaping: Further hardened the escaping of texts and values on the settings screens, the bulk screens and in the admin notices.
 
-* Bulk Restore Display Fix: Resolved an issue where the final step of the bulk restore process wasn't being shown.
-* Bulk Labels Added: Each bulk action (restore, legacy migration, etc.) now shows a clear label for better tracking and transparency.
-* Custom Media Queue Info: Added more detailed status info for Custom Media items in the queue, now similar to what's shown in the Media Library.
-* Respect Image Title Overrides: The AI will no longer overwrite image titles if the "Preserve existing data" option is enabled.
-* No Period on AI Titles: Removed the automatic period added at the end of AI-generated image titles.
-* New Picture Tag Filter: Developers can now hook into a new filter for customizing how next-gen images are delivered via the <picture> tag.
-* Improved CDN Detection: Enhanced logic to detect images declared across multiple lines when replacing with CDN links.
-* Disabled AI Fields Visibility: AI fields that are disabled in settings are now clearly marked in both the Settings preview and the Bulk Processing preview.
-* Bulk Logs Preserved: Logs from bulk processing are now retained even when backups are cleared via the Tools menu.
-* Multisite Settings Hidden: Temporarily hid the multisite settings menu due to related errors - it will return in a future release.
-* Correct Parent Page Context: Ensured that the parent post/page context of an image is properly sent to the AI API for better SEO relevance.
+🛠️ Fixes
 
-Update now for a more secure, transparent, and intelligent optimization experience! 🚀
+* Regenerated Thumbnails: When another plugin regenerates some of the thumbnails of an optimized image (WooCommerce, Regenerate Thumbnails and others), the files that were already optimized are no longer sent again, which could use credits twice.
+* Thumbnails-Only Processing: An optimized main image is no longer requested again when only its thumbnails need processing.
+* Styling Lost After AI Alt Text: Writing the AI alt text into a post no longer removes inline styling or other markup that was already in the content.
+* Front-End Delivery and the REST API: The WebP/AVIF and CDN delivery is no longer applied to REST API responses.
+* CDN and Escaped Markup: Image tags printed as escaped markup inside a script (as some sliders and galleries do) no longer come out broken.
+* Long Attribute Names: Image tags with very long attribute names are kept intact by the <PICTURE> tag delivery.
+* Remove Backups Tool: The tool now works when the uploads folder is a symbolic link, refuses folders that lead outside the uploads folder, and reports when some backups could not be deleted.
+* PHP Warnings: Fixed a warning for a malformed search parameter on the Custom Media Folders tab, and a deprecation notice on PHP 8.2+ caused by a stored notice of an old plugin version.
+* Other Fixes: Several smaller fixes for the notices, the bottom banner of the settings and the handling of image URLs in the database.
 
-= 6.4.2 =
+Update now for safer renaming and reliable uploads in the block editor! 🚀
 
-📊 The Optimization Update
+= 6.6.3 =
 
-Release Date: January 15, 2026
+🗂️ The Custom Media & Compatibility Update
 
-🛠️ Fixes & Improvements
-
-* Media Library Optimization Display: Fixed an issue where optimized images were always shown as "bonus optimization" — the stats now reflect actual results.
-* Bulk UI Improvements: Cleaned up the layout of the bulk processing screen when only a few options are selected, for a more focused experience.
-* Percentage Hidden for Non-Optimization Actions: Removed the optimization percentage display when running bulk operations like restore or data migration (that don't involve actual image optimization).
-* AVIF via .htaccess for WebPs: Added support for AVIF delivery using the .htaccess method for images added directly in the WebP format.
-* AI SEO Preview Fix: Prevented display of incorrect data in the AI SEO Preview section within plugin settings.
-* SmartCrop Percentage Display: Fixed the issue where SmartCrop could show a negative improvement percentage if the cropped image ended up larger in size.
-* JPG to PNG Conversion Fix: Resolved a rare error when JPG files saved as PNG conflicted with the PNG-to-JPG conversion setting.
-* PHP 8.5 Deprecation Fix: Fixed a deprecation warning added in PHP 8.5, thanks to @mondalaci.
-* Text & Typo Corrections: Polished various texts and corrected typos on the Bulk and Settings pages.
-
-Update now for clearer stats, smarter previews, and a smoother optimization experience across the board! 🚀
-
-= 6.4.1 =
-
-🎄 The Christmas Update
-
-Release Date: December 18, 2025
-
-🎁 Fixes & Improvements
-
-* Temporary File Cleanup: Introduced a mechanism to automatically clean up temporary files after optimization, keeping your server tidy.
-* Zero-Byte File Protection: Prevents copying of 0-byte files from the /tmp/ folder in cases of permission errors or low tmp disk space.
-* IIS Compatibility Fix: Resolved a timestamp-related warning on IIS servers using 32-bit PHP environments.
-* Download Timeout Limit: Added a 25-second cap on item downloads to prevent conflicts with PHP's 30-second timeout.
-* Manual Mode Debug Fix: Fixed an issue in the debug menu from the plugin settings when using manual debug mode.
-* Custom CDN Field Fix: Corrected a conflict where the custom CDN field was hidden if the "Premium Add-ons for Elementor" plugin was active.
-* Wording Improvements: Made several small text updates for better clarity throughout the plugin.
-
-Update now and enjoy a smoother, more festive ShortPixel experience! 🎅🚀
-
-= 6.4.0 =
-
-🧠 The Ultimate AI Update
-
-Release Date: November 20, 2025
+Release Date: December 10, 2026
 
 ✨ New Features
 
-* AI Image Upscale (2x, 3x, 4x): Upscale smaller images with high-quality AI upscaling, perfect for retina displays and crisp visuals.
-* AI Background Removal: Instantly remove image backgrounds with one click, great for clean product photos or transparent assets.
-* AI Image Titles: In addition to ALT text, captions, and descriptions, you can now generate smart image titles using AI for better SEO.
-* Date-Based Exclusions: Easily exclude images from processing based on their upload date.
-* Bulk Optimization by Date Interval: Run bulk optimization on a selected date range for precise control over what gets optimized and when.
+* Bulk Actions for Custom Media Folders: On the Folders tab of Custom Media you can now select several folders and refresh or remove them in one go.
+
+⚙️ Improvements
+
+* Custom Media Folders List: The Folders tab now has its own "Folders per page" option in Screen Options, and the list reloads by itself after the last folder on a page is removed.
+* Media File Renamer Compatibility: When an optimized image is renamed with Media File Renamer, or the rename is undone, its backups, WebP/AVIF versions and optimization data now follow the new file name. This also fixes a fatal error that could stop the rename.
+* Credits Check During Connection Problems: When our servers cannot be reached, the plugin now keeps the last known credits and makes a single attempt instead of several, and only one request checks the credits at a time.
+* Replacing Images That Have AI SEO Data: When an image is replaced with Enable Media Replace, the AI SEO data generated for the old image is removed first, so the new image can get its own. Undoing the AI SEO data now keeps the fields you edited yourself after the generation.
+
+🔒 Security
+
+* XSS Fix: Hardened the rewriting of CSS background images in the front-end WebP/AVIF delivery via the <PICTURE> tag (Global mode) and in the CDN delivery, so that the surrounding page markup can no longer be altered. This prevents a potential unauthenticated stored cross-site scripting issue through comments, safely disclosed by the PatchStack team.
+* XSS Fix: When image URLs are updated in your content (after renaming, converting or restoring an image), escaped characters in the existing content are now kept exactly as they were stored. This prevents a potential authenticated (Subscriber+) stored cross-site scripting issue through the "Change Filename" action, safely disclosed by the Wordfence team.
+* Safer URL Updates in the Database: Further hardened the way serialized data is handled when image URLs are updated after renaming, converting or restoring an image.
+
+🛠️ Fixes
+
+* Automatic Backup Cleanup: The backups of older months are now removed as expected (their folders were left behind with a PHP warning), and a missing backup folder no longer causes a warning.
+* Image Editor with Smart Backup: Fixed a fatal error when opening a large (scaled) image in the WordPress image editor with Smart backup enabled.
+* Unlisted Thumbnails After Restore: Restoring an image and optimizing it again could write invalid entries into the image metadata and cause unlisted thumbnails to be optimized a second time. This no longer happens.
+* Inline Background Images: Background images with parentheses or spaces in the file name are now delivered as WebP/AVIF via the <PICTURE> tag delivery.
+* Multisite Network Settings: With the network settings applied to all sites, the plugin's update routine no longer runs again on every admin page of a sub-site.
+* Custom Media Page Layout: Fixed the page structure of the Folders and Scan tabs, where the WordPress footer text could be displayed over a long list of folders or scan results.
+* PHP Warnings: Fixed the warnings shown for images with an empty srcset entry on the front end, when requesting a new API key from the settings, and when an incomplete answer was received for an image.
+* Other Fixes: Several smaller fixes for the processing queue and the settings screens.
+
+Update now for easier Custom Media management and more reliable backups! 🚀
+
+= 6.6.2 =
+
+🧱 The Page Builders & Reliability Update
+
+Release Date: November 17, 2026
+
+⚙️ Improvements
+
+* Faster WordPress Admin: The plugin no longer checks your credits on every admin page. The check now runs only when it is needed and only on the screens where ShortPixel works, so a slow or unreachable connection to our servers no longer slows down your dashboard.
+* Clearer Bulk Error Log: The error log of the Bulk Processing now lists only the images that could not be optimized for good (for example an inaccessible or invalid file, or an image that reached the retry limit), and leaves out the temporary errors that are retried automatically.
+* Busy Queue Handling: When our optimization queue is full, the processing now waits a few minutes before trying again, instead of asking again right away.
+* NextGEN Gallery: The galleries are now added to Custom Media when you refresh the folders, with clearer hints in the settings and on the scan screen.
+* Minimum Requirements: The plugin now declares its minimum requirements (WordPress 5.9 and PHP 7.4), so WordPress will no longer install or update it on older, unsupported versions.
+* More Translatable Texts: Several texts that could not be translated are now included in the translation files.
+
+🔒 Security
+
+* PHP Object Injection Fix: When updating image URLs in the database (after renaming, converting or restoring an image), the plugin now keeps values that WordPress stored as plain text exactly as they were, preventing a potential PHP object injection issue, safely disclosed by Jakub Herman via the WPScan team.
+* XSS Fix: Hardened the CDN URL rewriting of inline background images, preventing a potential unauthenticated stored cross-site scripting issue through comments, safely disclosed by Jakub Herman via the WPScan team and by the Wordfence team.
+* Path Traversal Fix: The folders added to Custom Media are now checked more strictly, so that a folder outside the WordPress installation can no longer be added, safely disclosed by Karthik Ramakrishnan via the WPScan team.
+* AI SEO Data Access: Generating AI SEO data for an image now checks that the user is allowed to edit that image, safely disclosed by Shivamani Vastrala via the WPScan team.
+* AI Image Preview Access: The AI image preview in the settings is now available to administrators only, safely disclosed by Usama Arshad via the WPScan team.
+* Tools & Debug Actions: Added further nonce verification to the actions on the Tools page and in the Debug section.
+* AI File Names: The file names generated by AI are now sanitized more strictly.
+
+🛠️ Fixes
+
+* Page Builders: After renaming an image or converting it from PNG to JPG, the image URLs are now updated correctly in the content saved by Elementor, Bricks, Breakdance and Beaver Builder. This also fixes a fatal error on some Bricks sites.
+* Cached Data After Renaming: Sites using a persistent object cache now show the new image URLs right after a rename.
+* Offload Media & AVIF: Fixed broken thumbnails on sites using WP Offload Media, where the page could list AVIF versions that did not exist in the bucket.
+* PNG Conversion with AI on Upload: Images converted from PNG to JPG while generating AI SEO data on upload are now also optimized, and excluded PNG images are no longer converted.
+* AI SEO Fields: The caption and description fields are no longer emptied when they were not generated, and the alt text field on the Edit Media screen is no longer cleared in some cases.
+* AI Filename in the Editor: After an AI rename, the media library of the block editor now uses the new image URLs, including for large (scaled) images.
+* Ignore Exclusion and Optimize: This action now optimizes the excluded image as expected.
+* "Fatal Error" Notice: A developer notice with the text "undefined" is no longer shown to all users after a simple network error, and a single failed request no longer counts twice towards stopping the processing.
+* Debug Box Log Link: The "Logfile" link of the debug box (shown to administrators when debug mode is switched on from the URL) now opens the log file, and the box is also shown on multisite.
+* Folder Permission Check: Fixed a possible crash while checking the permissions of a folder that could not be resolved.
+* Other Fixes: Several smaller fixes for the processing queue, the bulk screens and the settings.
+
+Update now for a faster dashboard and safer image renaming with your favorite page builder! 🚀
+
+= 6.6.1 =
+
+🔔 The Notifications Fix
+
+Release Date: October 14, 2026
+
+🛠️ Fixes
+
+* Review Request Notice: The notice asking how likely you are to recommend ShortPixel is now shown only on the plugin's Settings page. On update, any copy already shown elsewhere is cleared automatically.
+
+Update now to keep your WordPress admin free of unwanted notices! 🚀
+
+= 6.6.0 =
+
+🏷️ The Smart Filenames & Multisite Update
+
+Release Date: October 6, 2026
+
+✨ New Features
+
+* AI SEO-Friendly Filenames: ShortPixel can now rename your images using descriptive, SEO-friendly filenames generated by AI. To keep your site safe, renaming applies only to newly uploaded images or to images that are not yet used in any published content, so no existing links can break.
+* Manual File Renaming: Rename any image directly from the Media Library edit screen. The main file, its thumbnails, the WebP/AVIF versions and the backups are all renamed together.
+* Multisite Network Settings: On multisite installations, the plugin settings can now be managed at network level by the super admin and applied across all sites, with the site-wide tools restricted to super admins.
+* Full WPML Compatibility: File renaming (AI and manual) works with WPML and its Media Translation add-on, keeping all language versions of an image in sync.
+* Full Offload Media Compatibility: File renaming (AI and manual) works with WP Offload Media, including images that are offloaded to the cloud only, and keeps the access permissions (ACL) of your files.
+* <a href="https://shortpixel.com/knowledge-base/article/shortpixel-ai-assistants-mcp/?utm_source=plugin&utm_medium=spio&utm_campaign=wp_org_readme" target="_blank">AI Assistants & MCP Support</a>: ShortPixel now registers its actions as WordPress Abilities (WordPress 6.9+), so AI assistants connected to your site through the WordPress MCP Adapter can operate the plugin for you.
+
+⚙️ Improvements
+
+* AI Content Replacement Control: A new setting lets you choose whether AI-generated SEO data should be added to images in your posts and pages only when it's missing, overwrite the existing data, or leave your content untouched.
+* Better Front-End Delivery: The WebP/AVIF delivery via the <PICTURE> tag now handles filenames with spaces, brackets or quotes, as well as background images, more reliably.
+* Accurate AI Credits in Bulk Summary: The Bulk Summary now shows your AI credits, with a clear note for plans that include unlimited AI usage.
+* Updated Interface & Texts: Many strings across the settings, bulk processing and media screens have been rewritten for clarity, and a number of texts that previously couldn't be translated are now included in the translation files.
+* Comprehensive Automated Testing: The plugin now runs a comprehensive suite of automated tests (unit, integration, compatibility, multisite and end-to-end browser tests) on every change, on all the supported PHP versions, complemented by the relevant manual tests done by our engineering and testing teams.
+
+🔒 Security
+
+* XSS Fix: Hardened the output escaping in the front-end WebP/AVIF delivery markup and in the Bulk Processing error log, preventing a potential cross-site scripting issue, safely disclosed by the PatchStack team.
+* CSRF Fix: Strengthened the nonce verification for the actions on the Settings and Tools pages, preventing a potential cross-site request forgery issue, safely disclosed by the PatchStack team.
+
+🛠️ Fixes
+
+* Trusted Mode: Fixed fatal errors when optimizing, viewing or deleting images with Trusted Mode enabled.
+* Repeated Re-Optimization: Fixed a case where some thumbnails were never marked as optimized, so the same image could be sent for optimization again on every run.
+* WebP/AVIF Delivery via .htaccess: The rules now work correctly on LiteSpeed servers and behind caches/CDNs, with the right caching headers for each format.
+* AI & Optimization Conflicts: AI tasks and optimization tasks for the same image no longer overwrite or block each other.
+* PNG Conversion Order: PNG to JPG conversion on upload now happens before AI SEO data is generated.
+* Backup Cleanup: The automatic backup removal now also removes folders that still contain files.
+* Legacy Data Migration: Fixed incorrect original sizes, missing thumbnails and loading issues for images optimized with older versions of the plugin.
+* Stats & Restore Accuracy: Fixed several edge cases with incorrect totals, stats and restore results.
+* Bulk AI SEO from Media Library: The "Generate Image SEO" bulk action in the Media Library list view now also works for images that are not optimized yet.
+* Gutenberg Image Blocks: Fixed image blocks that could become corrupted when applying AI SEO data.
+* Undo AI SEO Data: Fixed undoing AI-generated SEO data, both for single images and in bulk.
+* API Key Recovery: Fixed a fatal error caused by a corrupted or empty API key entry in the database.
+* Multisite Debug Mode: Fixed a fatal error on multisite installations when debug mode was enabled.
+* WPML Language Domains: Fixed file detection on WPML sites that use separate domains or directories per language.
+* Safari Quick Tour: The onboarding quick tour now works correctly in Safari.
+* PHP 8.5 Compatibility: Removed deprecated cURL calls and fixed a deprecation notice when reading image dimensions.
+* Downloads Default to HTTPS: Optimized files are now always downloaded over HTTPS (the protocol can still be changed with a filter).
+* Custom Media, WP-CLI & Settings: Fixed several smaller issues with Custom Media folders, WP-CLI commands, cron tasks, the Tools page and saving settings.
+
+Update now to give your images SEO-friendly names, manage your network from one place and enjoy a more secure and reliable plugin! 🚀
+
+= 6.5.6 =
+
+🛡️ The Security & Fixes Update
+
+Release Date: September 9, 2026
+
+🔒 Security
+
+* Hardened Content Replacement: The content replacer now blocks PHP object instantiation when processing serialized data, preventing potential object injection through crafted content, resposibly disclosed by the WordFence and PatchStack teams.
+
+🛠️ Fixes
+
+* Automatic Backup Removal: Fixed an issue that prevented the automatic removal of old backups from ever running, even when the option was enabled.
+* CDN Links & Crawlers: Changed the parameter separator in CDN links from a comma to a plus sign, preventing some crawlers and SEO tools from misreading srcset URLs and reporting false 404 errors.
+
+Update now for improved security and reliability! 🚀
+
+= 6.5.5 =
+
+🛡️ The Stability Update
+
+Release Date: July 21, 2026
+
+🛠️ Fixes
+
+* Download Error Handling: Fixed a fatal error that could occur when ShortPixel was unable to download an optimized file from the API, with clearer error messages now shown instead. Thanks to Tremi Dkhar for the contribution!
+* Queue Robustness: Fixed a PHP warning that could occur when processing queue items without a remote ID.
+* AJAX Response Fix: Fixed a possible issue when sending array-based responses during optimization processing.
+
+Update now for a more stable and reliable optimization experience! 🚀
+
+= 6.5.4 =
+
+⚡ The Optimization Flow Update
+
+Release Date: July 6, 2026
+
+🛠️ Fixes & Improvements
+
+* Smarter Credit Handling: Automatic image optimization will now continue even if AI credits are exhausted, as long as image optimization credits are still available.
+* AVIF Loop Prevention: Fixed a rare case where PHP limitations could not identify the MIME type correctly and could cause an infinite optimization loop for some AVIF files received from the optimization API.
+* Cleaner Browser Console: Removed optimization-related console logs from production. They are now only shown when plugin debug mode is enabled, with an additional filter available to disable them completely if needed.
+* Queue Stability: Fixed a rare error that could occur under specific conditions within the optimization queue.
+* Better Bulk Error Help: Bulk processing errors now link directly to the ShortPixel Knowledge Base search, making it easier to find the most relevant solution.
+* WordPress 7.0 UI Tweaks: Updated the Bulk Processing interface to better match the layout and styling changes introduced in WordPress 7.0.
+
+Update now for a smoother optimization workflow, improved reliability, and a more polished experience! 🚀
+
+= 6.5.3 =
+
+🔧 The Reliability & Compatibility Update
+
+Release Date: June 25, 2026
+
+🛠️ Fixes
+
+* Restore Metadata Fix: Restoring an image now correctly restores the original file size in the metadata instead of keeping the optimized size.
+* Improved Host Compatibility: Removed the dependency on PHP's getmypid() function, improving compatibility with hosting environments where it's disabled.
+* JSON Serialization Fix: Resolved a rare issue where JSON serialization could fail in specific edge cases.
+
+🤝 Compatibility Updates
+
+* Breakdance & Oxygen Ready: Added compatibility with upcoming versions of the Breakdance and Oxygen builders to ensure a smooth experience as these platforms evolve.
+
+Update now for improved reliability, broader compatibility, and an even smoother optimization experience!
+
+= 6.5.2 =
+
+☁️ The Offload & Backup Reliability Update
+
+Release Date: June 4, 2026
+
+⚡ Performance Improvements
+
+* Offload Media + AWS S3: Improved performance by reducing useless remote operations for websites using Offload Media with Amazon S3, resulting in a smoother and more efficient optimization workflow.
+
+🛠️ Fixes & Improvements
+
+* Optimization Data Migration: Fixed an error that could occur when migrating legacy image optimization data to the new format.
+* Custom Media Search Stability: Resolved an issue caused by unusual search requests on Custom Media pages.
+* Smart Backups Filename Conflict: Fixed a rare edge case where multiple files requiring conversion, uploaded with the exact same filename during the same month, could cause issues when Smart Backups were enabled.
+* Backup System Enhancements: Various reliability improvements and small fixes across the backup system.
+* Code documentation: Improved the overall code documentation of the plugin.
+
+Update now for a faster, more reliable experience, especially if you’re using AWS S3 and Smart Backups! 🚀☁️
+
+= 6.5.1 =
+
+🛠️ The Hotfix Update
+
+Release Date: May 5, 2026
+
+🐛 Fixes
+
+* Settings Page Fix: Resolved an issue affecting the Settings page in certain edge cases.
+* Backups System Fix: Fixed an issue related to the new backups system that could appear in specific scenarios.
+
+A small but important update to keep everything running smoothly! 🚀
+
+= 6.5.0 =
+
+🧠 The Smart Backups & AI Control Update
+
+Release Date: May 5, 2026
+
+✨ New Features
+
+* Smart Backups: Save disk space by backing up only the main image. When restoring, thumbnails are automatically regenerated based on current settings.
+* Automatic Backup Cleanup: Set rules to automatically delete old backups after a chosen period.
+* Consistent prefix/suffix for AI SEO Data: You can now add fixed text before/after AI-generated image SEO data for full consistency across your site.
+* Custom Media Re-Optimization: Re-optimize images directly from Custom Media bulk actions.
+* Custom Media Pagination: Navigate large media sets more easily with new pagination controls.
+
+⚙️ Improvements
+
+* Smarter Title Replacement: Image titles are only replaced with AI-generated ones if they haven’t been manually edited (when overwrite protection is enabled).
+* Better Error Messaging: Improved the “401 Unauthorized” message in the AI SEO Preview for clearer feedback.
+* PNG Handling Improved: Improved the PNG to JPG conversion to better handle alpha channels.
+* AI Context Limits: Added proper limits to AI context fields to prevent truncation issues.
+* Bulk Stability: Introduced slight delays in Media Library bulk actions to avoid server overload.
+* Paused Processing Logic: Restoring an item now cancels any paused processing to avoid unnecessary actions.
+* UI Enhancements: Improved text clarity and layout across settings, bulk processing, and the ShortPixel panel in wp-admin.
 
 🔄 Compatibility Updates
 
-* Infinite Uploads Integration: ShortPixel now works seamlessly with the Infinite Uploads plugin.
-* SliceWP Fix: Fixed an error triggered when the REST API of SliceWP was active.
-
-🛠️ Fixes & Improvements
-
-* Bulk UI Redesign: The bulk processing interface has been reworked for a smoother, more intuitive experience.
-* Help Links Fixed: Resolved broken links in help pop-ups throughout the settings.
-* SmartCrop Logic Tweaked: Thumbnails cropped with SmartCrop no longer trigger unnecessary size checks.
-* Notification Scope Limited: Offer-related notifications now only appear on ShortPixel-specific pages like Settings and Bulk.
-* Banner Visibility Control: All banners in the settings can now be hidden using a simple filter, cleaner UI for advanced users.
-* File Conversion Stability: Fixed potential infinite conversion loops when uploading HEIC, TIFF, or BMP files.
-* WP-CLI AI Data Fix: Added checks to prevent regenerating AI image data via WP-CLI when it already exists, saving time and resources.
-
-Update now to unlock powerful new AI features, refined bulk controls, and a cleaner, smarter interface! 🚀
-
-= 6.3.5 =
-
-🔐 The SmartCrop & Security Fix Update
-
-Release Date: October 16, 2025
-
-🛠️ Fixes & Improvements
-
-* SmartCrop Re-Optimization Fix: The “Re-optimize with/without SmartCrop” feature now correctly follows the selected action instead of always applying the saved setting.
-* AI SEO Preview Credit Message: A clear message is now displayed in the AI SEO preview (from Settings) when you’re out of credits.
-* French Locale Compatibility: Fixed an issue that prevented plugin deactivation when WordPress was set to French due to a language-related error.
-* AI SEO Limits Save Fix: The limits for AI-generated SEO text fields are now properly saved in the settings.
-* Bulk Background Mode Stability: Addressed intermittent failures of background processing in specific cron configurations.
-* Security Fix – Settings Import/Export: Patched a vulnerability that could allow contributor-level users to import/export plugin settings. Thanks to the WordFence team for the responsible disclosure!
-* CDN Link Fix for Inline Backgrounds: Inline background images using single quotes are now correctly replaced with CDN links.
-* Nonce Validation Improvement: Added checks for key form fields to prevent "nonce failed" errors when other plugins modify form data.
-* Inline Background-Image Fix: Ensured that all inline background-image styles end with a semicolon (;) when using the PICTURE tag to deliver next-generation images.
-
-Update now for stronger security, improved SmartCrop behavior, and a smoother image SEO experience! 🚀
-
-= 6.3.4 =
-
-🤖 The Smarter AI Control Update
-
-Release Date: September 18, 2025
-
-✨ New Features & Improvements
-
-* Preserve Existing SEO Data: Added an option to keep your existing ALT, caption, and description fields untouched when using AI-generated image SEO — your manual work is safe!
-* Better Block Editor Integration: AI-generated SEO data and image optimization now work flawlessly when uploading images directly from the block editor.
-* AI Support Chatbot: Meet our new AI-powered support assistant — here to help you faster, 24/7.
-
-🛠️ Fixes & Behavioral Improvements
-
-* Full AI Deactivation: Disabling AI Image SEO now also disables auto-generation and hides all related options from WP Admin, including the Bulk Processing section.
-* EXIF-Based AI Training Block: If AI training is blocked via EXIF data, the plugin now shows a clear message and prevents the image from being sent for processing.
-* Re-Optimize Logic Fixed: The "Re-optimize with/without SmartCrop" buttons now respect the selected option instead of always using the saved setting.
-* Inline Font Handling: Inline fonts will no longer be replaced with CDN links if the CSS option is disabled.
-* AI SEO for Excluded Items: Bulk AI SEO generation now skips excluded items as expected.
-
-Update now for smarter AI behavior, more control over your data, and an improved support experience! 🚀
-
-= 6.3.3 =
-
-🧠 The Smarter ALT Tags Update
-
-Release Date: August 21, 2025
-
-🛠️ Fixes & Improvements
-
-* Reliable ALT Tag Replacement: The replacer module now ensures AI-generated ALT tags are updated correctly in all scenarios.
-* Cache Purge for Visibility: Automatically clears the cache after ALT tag replacement, ensuring changes show up even when object caching is enabled.
-* AI Settings Limits: Added max values for AI context and output fields to prevent excessive input and ensure consistent results.
-* UI & Wording Tweaks: Minor text and layout improvements on the settings and bulk processing pages for a cleaner experience.
-
-Update now for smoother AI integration and more accurate image SEO handling! 🚀
-
-= 6.3.2 =
-
-🧠 The AI SEO Compatibility Update
-
-Release Date: August 20, 2025
-
-🛠️ Fixes & Improvements
-
-* Yoast SEO + Classic Editor Fix: Resolved a JavaScript error that occurred when using Yoast SEO alongside the Classic Editor.
-* Improved AI Data Layout: The display of AI-generated image SEO data in the Media Library has been refined for better clarity and usability.
-* Accurate Undo Function: Undoing AI-generated data from the Media Library popup now correctly reverts all related fields.
-
-Update now for a smoother, more reliable SEO and editing experience! 🚀
-
-= 6.3.1 =
-
-🔥 The Quick Fix Update
-
-Release Date: August 19, 2025
-
-🛠️ Fixes & Improvements
-
-* Draft Content Preservation: AI Image SEO data generation now respects and preserves content from draft posts.
-* Cleaner Media Library Display: ShortPixel info is now shown only in the designated column, so no more unexpected placements.
-* Classic Editor Compatibility: Resolved JavaScript errors appearing in the post editor when using the Classic Editor.
-
-A focused hotfix to ensure a smoother experience after the latest major release. Update now! 🚀
-
-= 6.3.0 =
-
-✨ The AI Image SEO Update
-
-Release Date: August 18, 2025
-
-🌟 New Features
-
-* Faster AI Model: We've upgraded to a better, faster AI model for generating image SEO data more accurately and efficiently.
-* Expanded SEO Tags: In addition to ALT tags, you can now automatically generate image captions and descriptions to enhance SEO and accessibility.
-* Auto-Generate on Upload: Image SEO data can now be generated automatically for newly uploaded images.
-* Bulk SEO Generation: Easily generate image SEO data in bulk, perfect for optimizing existing media libraries.
-* Language Selection: Choose the language used for image SEO generation directly from the plugin settings.
-
-🛠️ Fixes & Improvements
-
-* Cache-Control Headers: WebP and AVIF images now include cache-control headers when delivered via .htaccess, improving cache behavior.
-* Thumbnail Handling: If a main image in a special format (like BMP/TIFF) is excluded from optimization, its JPG thumbnails are no longer excluded incorrectly.
-* WooCommerce SVG Fix: Fixed an issue where certain SVG icons for payment methods weren’t correctly replaced with CDN links on the WooCommerce cart.
-
-Update now to take full advantage of smarter image SEO with AI and better compatibility across your site! 🚀
-
-= 6.2.2 =
-
-🧠 The Smart Media Update
-
-Release Date: July 29, 2025
-
-⚙️ Improvements
-
-* Enhanced REST API Support: Two new parameters added to the WordPress REST API for media items — source_url_webp and source_url_avif — making it easier to access next-gen image formats programmatically.
-* Media Library Filter: Introduced a new filter to hide the ShortPixel box from specific areas in the Media Library — perfect for a cleaner UI when needed.
+* NextGen Gallery (Imagely): Integration restored using updated hooks and filters.
+* AI with EXIF Restrictions: AI generation now works even if EXIF blocks training (alternative data retrieval is used).
+* Offload Media Support: Improved compatibility with offloading plugins, including full support for the new Smart Backups.
+* Enable Media Replace: Image SEO data is now cleared when an image is replaced.
+* WPML Support: Manually generate AI SEO data in different languages for multilingual sites.
 
 🛠️ Fixes
 
-* 404 Page Styling: Fixed an issue where CSS was broken on 404 pages when CDN delivery was enabled.
-* Large PNG Restore Fix: Resolved errors that occurred when restoring backups of large PNGs with scaled versions generated by WordPress.
-* Improved CDN Replacement: Images using data-srcset are now correctly replaced with CDN links when delivery is enabled.
-* SmartCropping Upload Issue: Fixed a bug where SmartCropping didn’t work correctly when automatic optimization on upload was turned off.
-* Queue Stability: Added a safeguard for rare cases involving old items in the processing queue that could trigger errors.
-
-Update now for better REST API support, improved CDN handling, and a smoother media optimization experience! 🚀
-
-
-= 6.2.1 =
-
-🚀 The CDN & AI Control Update
-
-Release Date: May 27, 2025
-
-⚙️ Improvements
-
-* AI Feature Control: Added a filter to easily disable AI-powered features if needed.
-
-CDN Delivery Enhancements:
-* Now supports background images inside inline style blocks.
-* Delivers inline SVGs through the CDN for consistent asset performance.
-* Fallback for Missing WebP/AVIF: If WebP or AVIF images aren't generated locally, they’ll now be created on-the-fly and served directly from the CDN.
-* Broken Image Protection: Added checks to ensure the CDN doesn't store or deliver broken images.
-
-* Improved Timestamp Handling: Timestamps are now added whenever images are sent for optimization, helping prevent unwanted caching.
-* PNG Conversion via ImageMagick: Added fallback support for PNG conversion using ImageMagick when the GD extension isn’t available.
-* Punctuation Tweak for AI Texts: AI-generated alternative texts now end with a trailing dot for readability (can be disabled via filter).
-
-🛠️ Fixes
-
-CDN Delivery:
-* Fixed multiple edge cases where image URLs with single/double quotes were not parsed correctly.
-* Corrected issues with relative paths not resolving to the proper CDN URL.
-* Resolved an issue where CDN links were accidentally duplicated in specific situations.
-
-* Settings Import: Fixed import functionality for older PHP versions.
-* WebP/AVIF Count Fix: Image counts in bulk processing now display correctly again.
-* S3 Uploads Compatibility: Fixed an error triggered by a missing method when using the S3 Uploads plugin (thanks @matthewgrzegorczyk! 🙌).
-* WP-CLI Message Bug: Corrected a misleading WP-CLI message shown when thumbnails were unwritable but main images were optimized.
-* Custom Media Folder Fix: Resolved errors in the folders list when performing specific actions.
-
-🌍 Language Updates
-
-* Added 2 new strings and updated 2, to enhance global translation support.
-
-Update now to take full advantage of smarter CDN handling, more control over AI features, and improved compatibility across the board! 🚀
-
-
-= 6.2.0 =
-
-🚀 The Power Tools Update
-
-Release Date: May 8, 2025
-
-🌟 New Features
-
-* Smart WebP Compression: ShortPixel now compresses your existing WebP images to save even more space without sacrificing quality.
-* AI-Powered Image Captioning (BETA): Automatically generate meaningful “*alternative text(ALT)”* for your images using our AI model—great for SEO and accessibility!
-* Global CDN for CSS & JS: Your CSS, JS, and even background images can now be served via ShortPixel's global CDN for faster page loads.
-* CDN Cache Purge Controls: New buttons to purge cached CSS, JS, or the entire CDN cache with one click—right from your dashboard.
-* Save & Restore Settings: Export and import all settings effortlessly — ideal for agencies managing multiple sites.
-
-⚙️ Improvements
-
-* Cross-Tab Sync: Optimizations done in multiple browser tabs now stay in sync using browser broadcasting.
-* Automatic Association to ShortPixel Account: Your site domain is now automatically associated to your ShortPixel account when enabling CDN delivery.
-* CDN Domain Validation: Prevent misconfigurations with smart validation of your CDN domain format.
-* Cleaner Admin Bar: The ShortPixel icon is now hidden when restoring items to keep your admin interface tidy.
-* CDN Bypass Option: Append `?PageSpeed=off` to disable CDN replacement for debugging or testing.
-* WebP Limit Handling: Files that exceed WebP conversion limits are now properly managed to avoid errors.
-
-🛠️ Fixes
-
-* Lossless Labeling Bug: Fixed an issue where images were incorrectly marked as "Lossless" if the main image wasn't optimized.
-* Sticky Notification: Resolved an issue where the API key notification couldn't be dismissed after saving it from settings.
-* Folder Creation Fix: The plugin no longer attempts to create month-based folders—it now leaves that job to WordPress.
-* File Format Conversions: Improved support for HEIC, TIFF, and BMP file conversion.
-* API Key Onboarding Fix: Pressing *Enter* now correctly saves your API key during onboarding.
-
-🌍 Language Updates
-
-* Added 87 new strings, updated 2, and deprecated 28 to enhance global translation support.
-
-Update now for faster speeds, smarter automation, and more control than ever! 🚀
-
-= 6.1.4 =
-
-🔧 The Clarity & Stability Update
-
-Release Date: March 27, 2025
-
-🛠️ Fixes & Improvements
-
-* Quota Limit Message: Clearer messaging is now shown on the bulk processing screen when you're out of optimization quota.
-* Admin Notice Styling: Fixed visual issues with some admin notifications that weren’t styled correctly in wp-admin.
-* Duplicate Image Requests: Resolved an issue where some background images caused doubled image requests when using the PICTURE tag for next-gen formats.
-* Redirect Loop Prevention: Added a fail-safe mechanism to avoid potential redirect loops in wp-admin if `register_shutdown_function` fails.
-
-Update now for a cleaner, more stable, and user-friendly experience! 🚀
-
-= 6.1.3 =
-
-🔧 The Smart CDN Update
-
-Release Date: February 13, 2025
-
-🛠️ Fixes & Improvements
-
-* Smarter CDN Replacements: The plugin now verifies if replaced URLs are empty, preventing issues in text templates used by various plugins.
-* JSON Compatibility Fix: Resolved cases where JSON files containing images were broken by the CDN replacer.
-* Background Processing Cleanup: When disabling background mode, the cron job is now properly removed to avoid unnecessary processes.
-
-This update ensures a more reliable CDN integration, preventing conflicts with plugins and structured data. Update now for a smoother experience! 🚀
-
-= 6.1.2 =
-
-🛒 The Seamless Shopping Update
-
-Release Date: February 11, 2025
-
-🛠️ Fixes
-
-* WooCommerce CDN Fixes: Resolved issues where images in the WooCommerce cart and checkout pages weren’t correctly replaced with CDN links.
-* Duplicate Optimization Info: Fixed cases where ShortPixel optimization details appeared twice when using Gutenberg.
-* Background Processing Errors: Corrected cron errors affecting background processing in specific scenarios.
-* Relative URL CDN Delivery: Ensured proper replacement of relative URLs when using CDN delivery for consistent performance.
-* Picture Tag Adjustments: All attributes are now fully supported when delivering next-gen images via the Picture tag method.
-
-🔧 Compatibility Updates
-
-* Avada Live Builder Integration: Automatically disabled the CDN replacer when using Avada Live Builder to prevent conflicts.
-
-✨ Tweaks & Improvements
-
-* UI Refinements: Enhanced CSS styling, clearer texts, and smoother layouts to improve the onboarding experience for new users.
-
-🌍 Language Updates
-
-* Added 2 new strings, updated 3, with no deprecated strings to improve global translation coverage.
-
-Update now to keep your WooCommerce store and website running seamlessly! 🚀
-
-= 6.1.1 =
-
-🔧 The needed Friday release
-
-Release Date: January 24, 2025
-
-🛠️ Fixes
-
-AVIF Notification Disabled: The AVIF notification got a little crazy and started appearing where it shouldn’t. We’ve completely disabled it to avoid any further confusion. Apologies for the inconvenience!
-
-Thank you for your patience and understanding! Update now for a smoother experience. 🚀
-
-= 6.1.0 =
-
-🚀 The Data-mining Update
-
-Release Date: January 23, 2025
-
-🎉 New Features
-
-* AI Training Control: Added data-mining options in the EXIF management settings. You can now decide whether your images can be used for AI training.
-* Improved Switchers Design: Enjoy a cleaner and more user-friendly design for the switchers in settings and bulk processing.
-* AVIF Recheck Option: Added a handy recheck option to notifications about AVIF issues for better troubleshooting.
-
-🛠️ Fixes
-
-* Resolved "Could not save backup" errors caused by specific combinations of thumbnail sizes and SmartCropping.
-* Fixed missing icons or images in certain notifications.
-* Custom Media folders "Last change" timestamps are now updated correctly when changes occur.
-* Proper detection of Custom Media images missing WebP or AVIF formats in all scenarios.
-* Fixed display issues with Custom Media notices when selecting new folders.
-* Removed old Custom Media cron formats when the plugin is deactivated.
-* Prevented errors by ensuring thumbnails aren’t added to the optimization queue when the main image isn’t processable.
-* Resized images through filters get their metadata updated correctly.
-
-✨ Tweaks & Improvements
-
-* WP-CLI Processes: Updated process stats every 3 minutes for accurate numbers.
-* Custom Media Cron: Cron jobs for new file detection won’t run if the Custom Media option is disabled.
-* Added a filter for settings to enable programmatic changes when needed.
-* Updated all plugin links to avoid unnecessary redirects.
-* Added support for CDN on http-only websites.
-* Polished CSS, texts, and layouts for a smoother experience.
-* Old, unused code has been cleaned up.
-
-🌍 Language Updates
-
-* Added 16 new strings, updated 7, and deprecated 67 to enhance global translation support.
-
-Update now to take full advantage of these enhancements and new features! 🌟
-
-= 6.0.5 =
-Release Date: January 16, 2025
-
-🛠️ Fixes
-
-* Resolved an issue where WebP or AVIF formats were not added to bulk processing for Custom Media items.
-* Fixed a deprecation warning that appeared when using PHP 8.3.
-* Corrected a redirect error after saving the API Key, which previously led to the general WordPress settings.
-* Fixed a misleading message displayed when a converted image was restored from backup.
-* Added a proper link to Custom Media images when displaying errors after the bulk processing.
-
-🔧 Compatibility Updates
-
-* CDN Replacer Disabled: Now automatically disabled when using Bricks, Breakdance, or Oxygen builders to avoid conflicts.
-
-✨ Tweaks & Improvements
-
-* Updated Texts: Improved clarity in messages when bulk processing is paused and background mode is active.
-* API Key Box Hidden: Completely hide the API Key box when the SHORTPIXEL_HIDE_API_KEY constant is used.
-
-🌍 Language Updates
-
-* Added 4 new strings, updated 2 strings, and deprecated 4 strings to improve translation coverage.
-
-Update now to enjoy these enhancements and fixes for a smoother experience! 🚀
-
-= 6.0.4 =
-Release date: December 10, 2024
-* Fix: Inline images and SVGs are no longer replaced by CDN links;
-* Fix: The text domain load has been removed from the plugin code to avoid future errors;
-* Fix: When trying to clear the queue, the settings page was not loaded correctly;
-* Fix: Forced generation for PNGs could be enabled even if the PNG2JPG option was disabled;
-* Tweak: Several minor CSS and wording improvements have been added;
-* Tweak: Bulk preparation now runs faster when no images are optimized;
-* Language: 0 new strings added, 2 updated, 0 fuzzed and 0 deprecated.
-
-= 6.0.3 =
-Release date: December 3, 2024
-* Fix: With certain WooCommerce themes and CDN delivery enabled, some images were not loaded on the cart and checkout pages
-* Fix: Removed an unused hook that was triggering errors in some cases;
-* Fix: A JavaScript error was displayed in the browser console when CDN delivery was hidden in the settings;
-* Fix: Divi frontend builder now works when CDN delivery is enabled;
-* Language: 2 new strings added, 0 updated, 0 fuzzed and 0 deprecated.
-
-= 6.0.2 =
-Release date: November 28, 2024
-* Fix: Resizing and SmartCropping can now both be enabled;
-* Fix: Beaver Builder now works when CDN delivery is enabled;
-* Fix: In some cases the picture tag was generated even if it was disabled;
-* Fix: Some notifications still had links pointing to the old settings structure;
-* Fix: The custom media cron generated an error under very specific conditions in PHP 8.2.x;
-* Fix: More CSS changes to make the settings usable when other plugins insert their own CSS in wrong places;
-* Fix: All database options are now removed from the tools section after uninstalling the plugin;
-* Fix: Added a possible fix if the execution of the installation scripts hangs after upgrading to version 6;
-* Fix: Some JavaScript errors were displayed in the Theme Customizer section;
-* Tweak: Added filter to hide the new CDN delivery method;
-* Tweak: Removed a database query for custom media that was no longer needed in wp-admin;
-* Tweak: The save settings button function has been improved and prevents multiple saves at once;
-* Tweak: The default CDN URL has been updated;
-* Language: 1 new strings added, 10 updated, 0 fuzzed and 0 deprecated.
-
-= 6.0.1 =
-Release date: November 22, 2024
-* Fix: Some PHP warnings were displayed for certain images when they were optimized;
-* Fix: The plugin settings are loaded correctly even if the Google Reviews & Ratings plugin is active;
-* Fix: Help icon pop-ups now look better;
-* Language: 0 new strings added, 0 updated, 0 fuzzed and 0 deprecated.
-
-= 6.0.0 =
-Release date: November 21, 2024
-* New: The plugin now also delivers next generation images such as WebP and AVIF via the ShortPixel CDN;
-* New: Complete redesign of the plugin settings and layout;
-* New: Overview page with image status in a single view;
-* New: Simple and advanced settings modes are now available;
-* Tweak: Plugin processing is no longer started for users without appropriate rights (such as Authors);
-* Fix: The filter "optimized/not optimized" from the Media Library now works correctly when the main image is excluded;
-* Fix: The comparator in the NextGen Gallery now looks better;
-* Fix: When using WPML, random optimization errors occurred with some images;
-* Language: Many of the plugin strings have been updated or changed and we thank the translation teams for their efforts..
+* Backup System Refactor: Fixed multiple edge cases and improved reliability across all backup scenarios.
+* Long Processing Safeguards: Added checks for images that take too long to process or become unavailable.
+* Alias API Key Handling: Prevent unnecessary re-queuing for domains not allowed by Alias API keys.
+* AI Disabled Message Cleanup: Removed misleading “AI Generation Disabled” responses to avoid conflicts with editors/builders.
+* Database Optimization: Added indexes for the aipostmeta table for better performance.
+* Queue Stability: Ensure blocked items are released properly on shutdown to avoid stuck processes.
+* JS & jQuery Fixes: Resolved deprecation warnings and improved frontend stability.
+* Filesize Exclusion Fix: Fixed a JavaScript issue that prevented filesize-based exclusions from working correctly.
+
+Update now to unlock smarter backups, better AI control, and improved compatibility across your entire workflow! 🚀
 
 = EARLIER VERSIONS =
 * please refer to the <a href="https://github.com/short-pixel-optimizer/shortpixel-image-optimiser/blob/master/changelog.txt" target="_blank">changelog.txt</a> file inside the plugin archive.

@@ -79,29 +79,39 @@ var SpWorker = {
           body: params.toString(),
 
       }).catch (function (error){
-					 if (this && ! this.stopped) // if page is switched during init , this might not be set.
-					 {
-					 		postMessage({'status' : false, message: error});
-					 		console.error('Worker.js reporting issue on catch', error);
-					 }
-					 else {
-						console.log('stopped but not complaining!', error);
-            // This could be a network error ( or user moving away ). Still send response in case of temporary network issues.
-            postMessage({'status' : false, message: error});
 
-					 }
-					return false;
-				});
+
+         var message = {status: false, http_status: 0, http_text: error.message || String(error), status_text: 'network error' };
+
+               if (this && ! this.stopped) // if page is switched during init , this might not be set.
+               {
+                  postMessage({'status' : false, message: message});
+                  console.error('Worker.js reporting issue on catch', error);
+               }
+               else {
+         // This could be a network error ( or user moving away ). Still send response in case of temporary network issues.
+         postMessage({'status' : false, message: message});
+
+               }
+            return false;
+         });
 
 			if (false === response)
 			{
-				postMessage({'status' : false, response: 'Response is false / network error'});
+				//postMessage({'status' : false, response: 'Response is false / network error'});
 				return;
 			}
       if (response.ok)
       {
-          var json = await response.json();
-          postMessage({'status' : true, response: json});
+         // Try / Catch, returned data might not be valid JSON
+          try {
+            var json = await response.json();
+            postMessage({'status' : true, response: json});
+          }
+          catch (error)
+          {
+             postMessage({'status' : false, response: error});
+          }
       }
       else if(this && ! this.stopped)
       {
@@ -142,7 +152,6 @@ var SpWorker = {
    ShutDown: function()
    {
        this.stopped = true;
-//       this.Fetch();
    },
 	 UpdateLocalSecret: function(key)
 	 {

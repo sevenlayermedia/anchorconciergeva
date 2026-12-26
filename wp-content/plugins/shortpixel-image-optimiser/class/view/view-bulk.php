@@ -24,6 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
   </div>
 -->
 </header>
+<?php \wpSPIO()->renderPromoBanner(); ?>
 <div class="shortpixel-bulk-wrapper">
 
   <div id="processPaused" class="processor-paused" data-action="ResumeBulk"><span class='dashicons dashicons-controls-pause' data-action="ResumeBulk"></span>
@@ -37,8 +38,8 @@ if ( ! defined( 'ABSPATH' ) ) {
         $alt = '';
     }
     ?>
-    <?php echo $title ?>
-    <p class='small'><?php echo $alt ?></p>
+    <?php echo esc_html($title); ?>
+    <p class='small'><?php echo esc_html($alt); ?></p>
   </div>
 
   <div id="processorOverQuota" class="processor-overquota">

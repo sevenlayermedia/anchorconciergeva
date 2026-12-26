@@ -1,3 +1,8 @@
+### 2.4.1 | 2026-03-03
+- Added the ability to automatically output scripts when using Manual Configuration.
+- Updated the add-on to use the new [versioning system](https://docs.gravityforms.com/version-numbering/).
+- Fixed an unexpected redirect when a user tries to complete the setup without selecting a connection type.
+
 ### 2.4.0 | 2025-06-18
 - Added a new [`gform_googleanalytics_mp_session_id`](https://docs.gravityforms.com/gform_googleanalytics_mp_session_id/) filter to allow for custom session ID handling.
 - Updated session ID handling in Measurement Protocol to use the updated GA4 cookie format.

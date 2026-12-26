@@ -127,8 +127,9 @@
 			border: 1px solid $primary-color;
 		}
 	}
-	textarea {
-		height: 8rem!important;
+	textarea, textarea.large  {
+		min-block-size: 10rem !important;
+		height: 6rem!important;
 		background-color: #fff;
 		border: 1px solid $base-color;
 	}
@@ -172,54 +173,62 @@
 			background-color: $base-color;
 		}
 	}
-	input[type=submit] {
+	input[type=submit],
+	button[type=submit] {
 		position: relative;
 		overflow: hidden;
 		display: inline-block;
 		max-width: 320px;
 		padding: 10px 15px;
-		color: $base-color!important;
+		color: $base-color !important;
 		font-size: 1rem;
-		font-weight: 600!important;
+		font-weight: 600 !important;
 		text-transform: capitalize;
 		text-decoration: none;
 		text-shadow: none;
-		background: $primary-color;
+		background: $primary-color !important;
 		border: none;
 		border-radius: 0;
 		box-shadow: none;
 		cursor: pointer;
+		transition: background-color .3s ease, color .3s ease;
+
 		&:hover {
-			color: #fff;
-			background: $button-hover;
-			border-bottom: none!important;
+			color: $base-color !important;
+			background: $button-hover !important;
+			border-bottom: none !important;
+
 			&:before {
 				left: 100%;
 			}
 		}
+
+		&:focus {
+			outline: none;
+			box-shadow: none;
+		}
+
+		&:focus-visible {
+			outline: 2px solid $base-color;
+			outline-offset: 3px;
+		}
+
 		&:before {
-			content: ''!important;
+			content: '' !important;
 			position: absolute;
+			top: 0;
+			left: -100px;
 			width: 100px;
 			height: 100%;
 			background-image: linear-gradient(
 				120deg,
-				rgba(255,255,255, 0) 30%,
-				rgba(255,255,255, .8),
-				rgba(255,255,255, 0) 70%
+				rgba(255, 255, 255, 0) 30%,
+				rgba(255, 255, 255, .8),
+				rgba(255, 255, 255, 0) 70%
 			);
-			top: 0;
-			left: -100px;
-			transition: all 0.65s ease-in-out;
-			//animation: shine 3s infinite linear; /* animation */
+			transition: left .65s ease-in-out;
+			pointer-events: none;
 		}
-	}
-	*:focus {
-		-webkit-appearance: none;
-		-moz-appearance: none;
-		appearance: none;
-		outline: none;
-		box-shadow: none;
 	}
 	.bg-light-gray {
 		textarea {
@@ -329,4 +338,57 @@
 			}
 		}
 	}
+}
+// Gravity Forms - custom checkboxes
+.wrapper {
+    .gform_wrapper {
+        .gfield_checkbox {
+            .gchoice {
+                display: flex;
+                align-items: center;
+                width: 100%;
+                margin-bottom: 12px;
+
+                input[type="checkbox"] {
+                    display: none !important;
+                }
+
+                label {
+                    display: inline-flex;
+                    align-items: center;
+                    width: auto;
+                    margin: 0;
+                    color: $base-color;
+                    font-size: 1rem !important;
+                    font-weight: 400 !important;
+                    line-height: 1.4;
+                    white-space: nowrap;
+                    cursor: pointer;
+
+                    &:before {
+                        content: '';
+                        display: inline-block;
+                        flex: 0 0 18px;
+                        width: 18px;
+                        height: 18px;
+                        margin-right: 12px;
+                        border: 1px solid $base-color;
+                        border-radius: 0;
+                        background-color: #fff;
+                    }
+                }
+
+                input[type="checkbox"]:checked + label:before {
+                    background-color: $base-color;
+                }
+            }
+        }
+    }
+}
+
+// Allow wrapping on smaller screens
+@media (max-width: 575.98px) {
+    .wrapper .gform_wrapper .gfield_checkbox .gchoice label {
+        white-space: normal;
+    }
 }

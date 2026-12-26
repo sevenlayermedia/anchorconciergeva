@@ -55,7 +55,7 @@ abstract class ADBC_Cleanup_Duplicated_Meta_Handler_Base extends ADBC_Abstract_C
 		return true;
 	}
 	protected function sortable_columns() {
-		return [ 
+		return [
 			'meta_id',
 			'umeta_id',
 			'meta_key',
@@ -64,8 +64,25 @@ abstract class ADBC_Cleanup_Duplicated_Meta_Handler_Base extends ADBC_Abstract_C
 			'site_id'
 		];
 	}
+
+	/**
+	 * Map the accepted metadata sort aliases to the primary key of the current table.
+	 *
+	 * @param string $column The validated sort column or alias.
+	 * @param string $direction The validated sort direction.
+	 * @return string The SQL ORDER BY clause or an empty string.
+	 */
+	protected function list_order_by( $column, $direction ) {
+
+		if ( in_array( $column, [ 'meta_id', 'umeta_id' ], true ) ) {
+			return "ORDER BY {$this->pk()} $direction, site_id ASC";
+		}
+
+		return parent::list_order_by( $column, $direction );
+	}
+
 	protected function delete_helper() {
-		return function ($mid) {
+		return function ( $mid ) {
 			return (bool) delete_metadata_by_mid( $this->meta_type(), $mid );
 		};
 	}
@@ -75,34 +92,7 @@ abstract class ADBC_Cleanup_Duplicated_Meta_Handler_Base extends ADBC_Abstract_C
 
 }
 
-/**
- * Class ADBC_Cleanup_Duplicated_Postmeta_Handler
- * 
- * This class handles the cleanup of duplicated post metadata in WordPress.
- */
-class ADBC_Cleanup_Duplicated_Postmeta_Handler extends ADBC_Cleanup_Duplicated_Meta_Handler_Base {
-
-	protected function items_type() {
-		return 'duplicated_postmeta';
-	}
-	protected function table() {
-		global $wpdb;
-		return $wpdb->postmeta;
-	}
-	protected function table_suffix() {
-		return 'postmeta';
-	}
-	protected function pk() {
-		return 'meta_id';
-	}
-	protected function parent_column() {
-		return 'post_id';
-	}
-	protected function meta_type() {
-		return 'post';
-	}
-
-}
+require_once dirname( __DIR__ ) . '/class-adbc-cleanup-duplicated-postmeta.php';
 
 /**
  * Class ADBC_Cleanup_Duplicated_Commentmeta_Handler
@@ -217,7 +207,7 @@ class ADBC_Cleanup_Duplicated_Usermeta_Handler extends ADBC_Cleanup_Duplicated_M
 			)
 		";
 
-		$deleted = $wpdb->query( $sql );
+		$deleted = ADBC_Change_Log::query( $sql );
 
 		return $deleted;
 

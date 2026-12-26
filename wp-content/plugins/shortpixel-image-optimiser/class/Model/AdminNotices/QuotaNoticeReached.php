@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 namespace ShortPixel\Model\AdminNotices;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -11,22 +12,36 @@ use ShortPixel\Controller\AdminNoticesController as AdminNoticesController;
 use ShortPixel\Controller\QuotaController as QuotaController;
 
 
+/**
+ * Admin notice shown when the user's ShortPixel API quota has been exhausted.
+ *
+ * @package ShortPixel\Model\AdminNotices
+ */
 class QuotaNoticeReached extends \ShortPixel\Model\AdminNoticeModel
 {
+	/** @var string Unique notice key. */
 	protected $key = 'MSG_QUOTA_REACHED';
+
+	/** @var string Severity level for this notice. */
 	protected $errorLevel = 'error';
 
 
+	/**
+	 * Loads the notice and triggers the upgrade popup when the quota-reached notice is active.
+	 *
+	 * @return void
+	 */
 	public function load()
 	{
-    // $this->callback = array(AdminNoticesController::getInstance(), 'proposeUpgradePopup');
      $bool = parent::load();
-     if (true === $bool && is_object($this->notice))
-     {
-        AdminNoticesController::getInstance()->proposeUpgradePopup();
-     }
+    
 	}
 
+	/**
+	 * Checks whether the quota has been reached and resets the monthly/bulk upgrade notices.
+	 *
+	 * @return bool True when quota is exhausted, false if quota is still available.
+	 */
 	protected function checkTrigger()
 	{
 			$quotaController = QuotaController::getInstance();
@@ -40,6 +55,12 @@ class QuotaNoticeReached extends \ShortPixel\Model\AdminNoticeModel
 
 	}
 
+	/**
+	 * Builds the detailed HTML message showing credits consumed, images still pending,
+	 * an average compression dial, and action buttons to upgrade or confirm new credits.
+	 *
+	 * @return string HTML message string.
+	 */
 	protected function getMessage()
 	{
 		$statsControl = StatsController::getInstance();
@@ -50,12 +71,14 @@ class QuotaNoticeReached extends \ShortPixel\Model\AdminNoticeModel
 
 		//$keyModel->loadKey();
 
-		$login_url = 'https://shortpixel.com/login/';
-		$friend_url = $login_url;
+		// Without a displayable key the button goes to the plain login page,
+		// tagged; with one it logs the user in (no UTMs on that link).
+		$login_url = 'https://shortpixel.com/login/?utm_source=plugin&utm_medium=spio&utm_campaign=quota_notice_upgrade';
+		$friend_url = 'https://shortpixel.com/login/';
 
 		if ($keyControl->getKeyForDisplay())
 		{
-			$login_url .= $keyControl->getKeyForDisplay() . '/spio-unlimited';
+			$login_url = 'https://shortpixel.com/login/' . $keyControl->getKeyForDisplay() . '/spio-unlimited';
 			$friend_url = $login_url . 'tell-a-friend';
 		}
 
@@ -65,7 +88,7 @@ class QuotaNoticeReached extends \ShortPixel\Model\AdminNoticeModel
 
 				$message .= '<div style="float:right;">
 						<div class="bulk-progress-indicator" style="height: 110px">
-								<div style="margin-bottom:5px">' . __('Average image<br>reduction until now:','shortpixel-image-optimiser') . '</div>
+								<div style="margin-top:5px">' . __('Average image<br>reduction until now:','shortpixel-image-optimiser') . '</div>
 								<div id="sp-avg-optimization"><input type="text" id="sp-avg-optimization-dial" value="' . round($averageCompression) . '" class="dial percentDial" data-dialsize="60"></div>
 								<script>
 										jQuery(function() {
@@ -96,15 +119,25 @@ class QuotaNoticeReached extends \ShortPixel\Model\AdminNoticeModel
 						$message .= sprintf(__('<strong> %s images and thumbnails</strong> have not been optimized by ShortPixel yet.','shortpixel-image-optimiser'), $totalImagesToOptimize  );
 				}
 
+			
+			$upgradeButton = sprintf('<a href="https://shortpixel.com/pricing?utm_source=plugin&utm_medium=spio&utm_campaign=quota_notice_onetime" target="_blank" class="button button-primary" style="margin-right:10px;" >
+							%s </a> ',
+				   __('Buy one-time credits', 'shortpixel-image-optimiser'));
+
 			 $message .= sprintf('</p>
 					<div>
-						<button class="button button-primary" type="button" id="shortpixel-upgrade-advice" onclick="ShortPixel.proposeUpgrade()" style="margin-right:10px;"><strong>' .  __('Show me the best available options', 'shortpixel-image-optimiser') . '</strong></button>
-						<a class="button button-primary" href="%s"
-							 title="' . __('Go to My Account and choose a plan','shortpixel-image-optimiser') . '" target="_blank" style="margin-right:10px;">
-								<strong>' . __('Upgrade','shortpixel-image-optimiser') . '</strong>
-						</a>
-						<button type="button" name="checkQuota" class="button" onclick="ShortPixel.checkQuota()">'.  __('Confirm new credits','shortpixel-image-optimiser') . '</button>
-				</div>', $login_url);
+					%s
+					<a class="button button-primary" href="%s"
+					 title="%s" target="_blank" style="margin-right:10px;">
+					 <strong>%s</strong>
+					</a>	
+					<button type="button" name="checkQuota" class="button" onclick="ShortPixel.checkQuota()">%s</button>
+				</div>', $upgradeButton, 
+				esc_url($login_url),
+				__('Go to My Account and choose a plan','shortpixel-image-optimiser'),
+				__('Upgrade to the Unlimited plan','shortpixel-image-optimiser'),
+				__('I bought credits, check again','shortpixel-image-optimiser')
+				);
 
 			$message .= '</div>'; /// closing div
 			return $message;

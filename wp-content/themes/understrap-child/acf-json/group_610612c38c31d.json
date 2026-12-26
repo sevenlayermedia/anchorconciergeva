@@ -19,26 +19,6 @@
             "layout": "block",
             "sub_fields": [
                 {
-                    "key": "field_610614a1c3251",
-                    "label": "Friendly Block Title",
-                    "name": "block_title",
-                    "aria-label": "",
-                    "type": "text",
-                    "instructions": "This option renames the layout title.",
-                    "required": 0,
-                    "conditional_logic": 0,
-                    "wrapper": {
-                        "width": "",
-                        "class": "",
-                        "id": ""
-                    },
-                    "default_value": "",
-                    "maxlength": "",
-                    "placeholder": "",
-                    "prepend": "",
-                    "append": ""
-                },
-                {
                     "key": "field_610614b9c3252",
                     "label": "Bootstrap Customization",
                     "name": "bootstrap_customization",
@@ -164,7 +144,10 @@
                                     },
                                     "default_value": "",
                                     "enable_opacity": 0,
-                                    "return_format": "string"
+                                    "return_format": "string",
+                                    "custom_palette_source": "",
+                                    "palette_colors": "",
+                                    "show_color_wheel": true
                                 },
                                 {
                                     "key": "field_6106c72864ef4",
@@ -329,7 +312,10 @@
                                     },
                                     "default_value": "",
                                     "enable_opacity": false,
-                                    "return_format": "string"
+                                    "return_format": "string",
+                                    "custom_palette_source": "",
+                                    "palette_colors": "",
+                                    "show_color_wheel": true
                                 },
                                 {
                                     "key": "field_6106c8e87beb0",
@@ -462,7 +448,10 @@
                                     },
                                     "default_value": "",
                                     "enable_opacity": false,
-                                    "return_format": "string"
+                                    "return_format": "string",
+                                    "custom_palette_source": "",
+                                    "palette_colors": "",
+                                    "show_color_wheel": true
                                 },
                                 {
                                     "key": "field_6106c94d7beb8",
@@ -589,7 +578,10 @@
                             },
                             "default_value": "",
                             "enable_opacity": 0,
-                            "return_format": "string"
+                            "return_format": "string",
+                            "custom_palette_source": "",
+                            "palette_colors": "",
+                            "show_color_wheel": true
                         },
                         {
                             "key": "field_64eb6fef65328",
@@ -696,7 +688,9 @@
                     "allow_null": 0,
                     "ui": 0,
                     "ajax": 0,
-                    "placeholder": ""
+                    "placeholder": "",
+                    "create_options": 0,
+                    "save_options": 0
                 },
                 {
                     "key": "field_6355b5a3a44eb",
@@ -764,7 +758,9 @@
                     "allow_null": 0,
                     "ui": 0,
                     "ajax": 0,
-                    "placeholder": ""
+                    "placeholder": "",
+                    "create_options": 0,
+                    "save_options": 0
                 },
                 {
                     "key": "field_639fe6a39b8d1",
@@ -830,7 +826,9 @@
                     "allow_null": 0,
                     "ui": 0,
                     "ajax": 0,
-                    "placeholder": ""
+                    "placeholder": "",
+                    "create_options": 0,
+                    "save_options": 0
                 }
             ]
         },
@@ -874,7 +872,9 @@
                     "allow_null": 0,
                     "ui": 0,
                     "ajax": 0,
-                    "placeholder": ""
+                    "placeholder": "",
+                    "create_options": 0,
+                    "save_options": 0
                 },
                 {
                     "key": "field_639f9e08e91fa",
@@ -1081,5 +1081,8 @@
     "active": false,
     "description": "",
     "show_in_rest": 0,
-    "modified": 1720308789
+    "display_title": "",
+    "enable_acf_abilities": 1,
+    "ai_description": "",
+    "modified": 1795401928
 }

@@ -19,7 +19,7 @@ class ADBC_General_Cleanup {
 	 *                                      - String for a single type
 	 *                                      - Array of strings for multiple types
 	 * 
-	 * @return array An array containing the items data, total size, and total count.
+	 * @return array Per-category counts and sizes. Totals are null if any count failed.
 	 */
 	public static function get_general_data( $items_type = '' ) {
 
@@ -28,6 +28,7 @@ class ADBC_General_Cleanup {
 		$items = [];
 		$total_size = 0;
 		$total_count = 0;
+		$counts_complete = true;
 
 		// Determine which handlers to process.
 		if ( $items_type === '' || $items_type === null ) {
@@ -53,22 +54,30 @@ class ADBC_General_Cleanup {
 				continue;
 			}
 
-			$count_data = $handler->count();
+			try {
+				$count_data = $handler->count();
+				$total_size += $count_data['size'];
+				$total_count += $count_data['count'];
+			} catch (Throwable $e) {
+				// A failed category can still return its retention settings and leave other counts available.
+				ADBC_Logging::log_exception( __METHOD__ . " ($type)", $e );
+				$count_data = [
+					'count' => null,
+					'size' => null,
+					'count_error' => true,
+				];
+				$counts_complete = false;
+			}
+
 			$count_data['keep_last'] = $keep_last[ $type ] ?? [];
-			// $count_data['url'] = $handler->get_documentation_url();
-			// $count_data['has_automation'] = ADBC_Automation::has_automation( $type );
-
 			$items[ $type ] = $count_data;
-
-			$total_size += $count_data['size'];
-			$total_count += $count_data['count'];
 
 		}
 
-		return [ 
+		return [
 			'items' => $items,
-			'total_size' => $total_size,
-			'total_count' => $total_count,
+			'total_size' => $counts_complete ? $total_size : null,
+			'total_count' => $counts_complete ? $total_count : null,
 		];
 
 	}
@@ -87,7 +96,7 @@ class ADBC_General_Cleanup {
 		$handler = ADBC_Cleanup_Type_Registry::handler( $items_type );
 
 		if ( ! $handler ) {
-			return [ 
+			return [
 				"items" => [],
 				"total_items" => 0,
 				"total_size" => 0,
@@ -101,7 +110,7 @@ class ADBC_General_Cleanup {
 		$total_pages = max( 1, ceil( $total['count'] / $args['items_per_page'] ) );
 		$real_current_page = min( $args['current_page'], $total_pages );
 
-		return [ 
+		return [
 			"items" => $items,
 			"total_items" => $total['count'],
 			"total_size" => $total['size'],
@@ -119,15 +128,17 @@ class ADBC_General_Cleanup {
 	 * @return int The number of items deleted.
 	 */
 	public static function delete_items( $items_type, $items ) {
+		return ADBC_Change_Log::run( 'delete_items', [ 'items_type' => $items_type, 'selected' => $items ], function () use ($items_type, $items) {
 
-		$handler = ADBC_Cleanup_Type_Registry::handler( $items_type );
+			$handler = ADBC_Cleanup_Type_Registry::handler( $items_type );
 
-		if ( ! $handler ) {
-			return 0;
-		}
+			if ( ! $handler ) {
+				return 0;
+			}
 
-		return $handler->delete( $items );
+			return $handler->delete( $items );
 
+		}, [ 'count_result' => 'processed_items' ] );
 	}
 
 	/**
@@ -138,15 +149,17 @@ class ADBC_General_Cleanup {
 	 * @return int The number of items purged.
 	 */
 	public static function purge_items( $items_type ) {
+		return ADBC_Change_Log::run( 'purge_items', [ 'items_type' => $items_type ], function () use ($items_type) {
 
-		$handler = ADBC_Cleanup_Type_Registry::handler( $items_type );
+			$handler = ADBC_Cleanup_Type_Registry::handler( $items_type );
 
-		if ( ! $handler ) {
-			return 0;
-		}
+			if ( ! $handler ) {
+				return 0;
+			}
 
-		return $handler->purge();
+			return $handler->purge();
 
+		}, [ 'count_result' => 'processed_items' ] );
 	}
 
 	/**
@@ -160,28 +173,30 @@ class ADBC_General_Cleanup {
 	 * @return int The number of items purged.
 	 */
 	public static function run_cleanup( $items_type, $keep_last_config = 'default', $custom_keep_last_value = [] ) {
+		return ADBC_Change_Log::run( 'purge_items', [ 'items_type' => $items_type ], function () use ($items_type, $keep_last_config, $custom_keep_last_value) {
 
-		$handler = ADBC_Cleanup_Type_Registry::handler( $items_type );
+			$handler = ADBC_Cleanup_Type_Registry::handler( $items_type );
 
-		if ( ! $handler ) {
-			return 0;
-		}
+			if ( ! $handler ) {
+				return 0;
+			}
 
-		switch ( $keep_last_config ) {
-			case 'no_keep_last': // Do not keep any items.
-				$handler->set_keep_last_config( false );
-				break;
+			switch ( $keep_last_config ) {
+				case 'no_keep_last': // Do not keep any items.
+					$handler->set_keep_last_config( false );
+					break;
 
-			case 'custom_keep_last': // Override the keep_last setting with a custom value.
-				$handler->set_keep_last_config( $custom_keep_last_value );
-				break;
+				case 'custom_keep_last': // Override the keep_last setting with a custom value.
+					$handler->set_keep_last_config( $custom_keep_last_value );
+					break;
 
-			default: // 'default' Use the default keep_last setting.
-				$handler->set_keep_last_config( null );
-		}
+				default: // 'default' Use the default keep_last setting.
+					$handler->set_keep_last_config( null );
+			}
 
-		return $handler->purge();
+			return $handler->purge();
 
+		}, [ 'count_result' => 'processed_items' ] );
 	}
 
 	/**
@@ -253,6 +268,66 @@ class ADBC_General_Cleanup {
 		ADBC_Settings::instance()->update_settings( [ 'keep_last' => $old ] );
 
 		return $old;
+
+	}
+
+	/**
+	 * Activate auto count for specified items types.
+	 *
+	 * @param array $items_types An array of items types to activate auto count for.
+	 * 
+	 * @return array The updated items types with auto count activated.
+	 */
+	public static function activate_auto_count( $items_types ) {
+
+		$existing_items_types = ADBC_Settings::instance()->get_setting( 'general_cleanup_auto_count' );
+
+		$new_items_types = $existing_items_types;
+
+		// Add items types that do not exist in the old setting.
+		foreach ( $items_types as $items_type ) {
+
+			// If the items type already exists in the old setting, skip it.
+			if ( in_array( $items_type, $existing_items_types, true ) )
+				continue;
+
+			$new_items_types[] = $items_type;
+
+		}
+
+		$new_items_types = array_values( array_unique( $new_items_types ) );
+
+		ADBC_Settings::instance()->update_settings( [ 'general_cleanup_auto_count' => $new_items_types ] );
+
+		return $new_items_types;
+
+	}
+
+	/**
+	 * Deactivate auto count for specified items types.
+	 *
+	 * @param array $items_types An array of items types to deactivate auto count for.
+	 * 
+	 * @return array The updated items types with auto count deactivated.
+	 */
+	public static function deactivate_auto_count( $items_types ) {
+
+		$existing_items_types = ADBC_Settings::instance()->get_setting( 'general_cleanup_auto_count' );
+
+		$new_items_types = [];
+
+		// remove items types that exist in the old setting
+		foreach ( $existing_items_types as $existing_items_type ) {
+
+			// if the items type does not exist in the items types to deactivate, add it to the new items types
+			if ( ! in_array( $existing_items_type, $items_types, true ) )
+				$new_items_types[] = $existing_items_type;
+
+		}
+
+		ADBC_Settings::instance()->update_settings( [ 'general_cleanup_auto_count' => $new_items_types ] );
+
+		return $new_items_types;
 
 	}
 

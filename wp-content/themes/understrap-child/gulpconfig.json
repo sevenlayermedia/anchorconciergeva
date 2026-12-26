@@ -1,6 +1,6 @@
 {
   "browserSyncOptions" : {
-    "proxy": "localhost:8888/qualityremodelingva/",
+    "proxy": "localhost:8888/anchorconcierge/",
     "notify": false
   },
   "browserSyncWatchFiles" : [

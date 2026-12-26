@@ -15,13 +15,15 @@ i.documentation {
   color: #1caecb;
   cursor: pointer;
   position: relative;
-  top: 3px;
 }
 i.documentation.up {
   top: -3px;
 }
 i.documentation.down {
   top: 10px;
+}
+i.documentation.right {
+  float: right;
 }
 
 .update-nag {
@@ -112,6 +114,10 @@ div.spio-modal-title {
 .wrap.is-shortpixel-settings-page.onboarding .shortpixel-settings section.wrapper {
   margin: 0 auto;
 }
+.wrap.is-shortpixel-settings-page .shortpixel-bf {
+  width: 95%;
+  margin: 16px auto 20px;
+}
 .wrap.is-shortpixel-settings-page .shortpixel-settings {
   width: 95%;
   display: flex;
@@ -134,7 +140,7 @@ div.spio-modal-title {
   box-shadow: none;
 }
 .wrap.is-shortpixel-settings-page .shortpixel-settings button:hover, .wrap.is-shortpixel-settings-page .shortpixel-settings .button-setting:hover {
-  background: rgb(50.3421052632, 215.4868421053, 228.6578947368);
+  background: #32d7e5;
 }
 .wrap.is-shortpixel-settings-page .shortpixel-settings button i.switch, .wrap.is-shortpixel-settings-page .shortpixel-settings .button-setting i.switch {
   width: 18px;
@@ -240,7 +246,7 @@ div.spio-modal-title {
   filter: brightness(0%) invert(1);
 }
 .wrap.is-shortpixel-settings-page .shortpixel-settings section.wrapper .setting-tab .save-buttons.saving button.save {
-  background-color: rgb(14.3684210526, 104.4473684211, 111.6315789474);
+  background-color: #0e6870;
 }
 .wrap.is-shortpixel-settings-page .shortpixel-settings section.wrapper .setting-tab .save-buttons.saving button.save i {
   animation: cssload-spin 5000ms infinite linear;
@@ -312,6 +318,10 @@ div.spio-modal-title {
 .wrap.is-shortpixel-settings-page .shortpixel-settings gridbox.width_half setting:nth-child(odd) {
   margin-right: 15px;
 }
+.wrap.is-shortpixel-settings-page .shortpixel-settings gridbox.width_half setting.full-width {
+  grid-column: 1/-1;
+  margin-right: 0;
+}
 .wrap.is-shortpixel-settings-page .shortpixel-settings gridbox.width_70 {
   grid-template-columns: 70% 30%;
   column-gap: 50px;
@@ -325,6 +335,9 @@ div.spio-modal-title {
   width: 100%;
 }
 @media (max-width: 1200px) {
+  .wrap.is-shortpixel-settings-page .shortpixel-bf {
+    width: 100%;
+  }
   .wrap.is-shortpixel-settings-page .shortpixel-settings {
     width: 100%;
   }
@@ -362,6 +375,9 @@ div.spio-modal-title {
     display: none;
   }
   .wrap.is-shortpixel-settings-page .wp-header-end {
+    margin-top: 65px;
+  }
+  .wrap.is-shortpixel-settings-page .shortpixel-bf {
     margin-top: 65px;
   }
   .wrap.is-shortpixel-settings-page .shortpixel-settings {
@@ -461,7 +477,7 @@ div.spio-modal-title {
   box-shadow: none;
 }
 .wrap.is-shortpixel-settings-page header .top-buttons a:hover, .wrap.is-shortpixel-settings-page header .top-buttons button:hover {
-  background: rgb(50.3421052632, 215.4868421053, 228.6578947368);
+  background: #32d7e5;
 }
 .wrap.is-shortpixel-settings-page header .top-buttons a i.switch, .wrap.is-shortpixel-settings-page header .top-buttons button i.switch {
   width: 18px;
@@ -478,6 +494,9 @@ div.spio-modal-title {
   height: 15px;
   width: 15px;
   vertical-align: text-top;
+}
+.wrap.is-shortpixel-settings-page header .top-buttons .header-button .shortpixel-icon.star {
+  filter: brightness(0) saturate(100%) invert(90%) sepia(54%) saturate(7093%) hue-rotate(314deg) brightness(117%) contrast(93%);
 }
 .wrap.is-shortpixel-settings-page .shortpixel-icon {
   width: 25px;
@@ -549,6 +568,9 @@ div.spio-modal-title {
 .wrap.is-shortpixel-settings-page .shortpixel-icon.feedback {
   background-image: url("../images/icon/feedback.svg");
 }
+.wrap.is-shortpixel-settings-page .shortpixel-icon.heart {
+  background-image: url("../images/icon/heart.svg");
+}
 .wrap.is-shortpixel-settings-page .shortpixel-icon.help {
   background-image: url("../images/icon/help.svg");
 }
@@ -612,6 +634,9 @@ div.spio-modal-title {
 .wrap.is-shortpixel-settings-page .shortpixel-icon.shortpixel {
   background-image: url("../images/icon/shortpixel.svg");
 }
+.wrap.is-shortpixel-settings-page .shortpixel-icon.star {
+  background-image: url("../images/icon/star.svg");
+}
 .wrap.is-shortpixel-settings-page .shortpixel-illustration {
   display: inline-block;
   background-repeat: no-repeat;
@@ -670,7 +695,7 @@ div.spio-modal-title {
 .wrap.is-shortpixel-settings-page .setting-tab .shortpixel-compression-options label input:checked + span {
   background-color: #116C7E;
 }
-.wrap.is-shortpixel-settings-page .setting-tab select[name=exif_ai] {
+.wrap.is-shortpixel-settings-page .setting-tab select[name=exif_ai], .wrap.is-shortpixel-settings-page .setting-tab select[name=autoRemoveBackupsPeriod] {
   border: 1px solid #1ABDCA;
   color: #116C7E;
   margin-top: 15px;
@@ -698,7 +723,7 @@ div.spio-modal-title {
   font-weight: 700;
 }
 .wrap.is-shortpixel-settings-page .setting-tab input[name=resizeWidth], .wrap.is-shortpixel-settings-page .setting-tab input[name=resizeHeight] {
-  width: 100px;
+  width: 100px !important;
   background: url("../images/icon/arrows-left-right.svg") 4px center no-repeat #fff;
   padding-left: 25px;
   border: 1px solid #1ABDCA;
@@ -798,10 +823,12 @@ div.spio-modal-title {
 }
 .wrap.is-shortpixel-settings-page .upgrade-banner {
   width: 220px;
-  height: 305px;
+  box-sizing: border-box;
+  padding: 14px 12px 4px;
   margin: 16px 9px 7px 2px;
   border-radius: 0.7rem;
-  background-color: #F4FBFC;
+  background-color: #fff;
+  border: 1px solid #D7D7D7;
 }
 .wrap.is-shortpixel-settings-page .upgrade-banner .robo-container {
   display: flex;
@@ -809,27 +836,89 @@ div.spio-modal-title {
   align-items: center;
 }
 .wrap.is-shortpixel-settings-page .upgrade-banner .robo-from-banner {
-  margin: 0 16px;
+  margin: 0 10px 0 0;
+  flex-shrink: 0;
+}
+.wrap.is-shortpixel-settings-page .upgrade-banner .banner-pretitle {
+  display: block;
+  font-family: Roboto, serif;
+  font-size: 12px;
+  color: #001E24;
+  opacity: 0.7;
 }
 .wrap.is-shortpixel-settings-page .upgrade-banner h2 {
   font-family: Roboto, serif;
   font-weight: 700;
+  font-size: 17px;
+  line-height: 1.25;
+  margin: 2px 0 0;
+  color: #001E24;
+}
+.wrap.is-shortpixel-settings-page .upgrade-banner h2 .banner-highlight {
   color: #116C7E;
+}
+.wrap.is-shortpixel-settings-page .upgrade-banner .banner-audience {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  margin: 12px 0 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background-color: #D9F9FF;
+  color: #116C7E;
+  font-family: Roboto, serif;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.wrap.is-shortpixel-settings-page .upgrade-banner .banner-audience .dashicons {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  flex-shrink: 0;
 }
 .wrap.is-shortpixel-settings-page .upgrade-banner .banner-line-container {
   display: flex;
   flex-direction: row;
   align-items: center;
-  height: 30px;
+  min-height: 28px;
   font-family: Roboto, serif;
   font-weight: 400;
+  color: #001E24;
+}
+.wrap.is-shortpixel-settings-page .upgrade-banner .banner-line-container p {
+  margin: 3px 0;
+  line-height: 1.4;
+}
+.wrap.is-shortpixel-settings-page .upgrade-banner .banner-new-badge {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background-color: #D9F9FF;
   color: #116C7E;
+  font-family: Roboto, serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
 }
 .wrap.is-shortpixel-settings-page .upgrade-banner .shortpixel-icon.ok {
   width: 17px;
   height: 18px;
   margin-right: 8px;
-  margin-left: 10px;
+  margin-left: 2px;
+  flex-shrink: 0;
+}
+.wrap.is-shortpixel-settings-page .upgrade-banner .banner-price {
+  margin-top: 10px;
+  text-align: center;
+  font-family: Roboto, serif;
+  font-size: 13px;
+  color: #001E24;
+}
+.wrap.is-shortpixel-settings-page .upgrade-banner .banner-price strong {
+  font-size: 20px;
+  font-weight: 700;
 }
 .wrap.is-shortpixel-settings-page .upgrade-banner .button {
   padding: 10px 12px;
@@ -841,6 +930,14 @@ div.spio-modal-title {
   font-size: 14px;
   margin: 13px auto;
   background: #cc0000;
+  font-family: "Roboto";
+  font-weight: 700;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: all 0.1s ease-in-out;
+  box-shadow: none;
+  color: #fff;
+  border: 0;
 }
 .wrap.is-shortpixel-settings-page .upgrade-banner .button:hover {
   background: #ff0000;
@@ -953,6 +1050,22 @@ div.spio-modal-title {
     margin-right: -5px;
   }
 }
+.wrap.is-shortpixel-settings-page section#tab-ai img.icon {
+  height: 40px;
+  margin-bottom: -20px;
+  margin-left: 20px;
+}
+@media (max-width: 768px) {
+  .wrap.is-shortpixel-settings-page section#tab-ai img.icon {
+    height: 30px;
+    float: right;
+    margin-top: -30px;
+    margin-right: -5px;
+  }
+}
+.wrap.is-shortpixel-settings-page section#tab-ai switch label i.documentation {
+  margin-left: 8px;
+}
 .wrap.is-shortpixel-settings-page section#tab-webp img.icon {
   height: 40px;
   margin-bottom: -20px;
@@ -977,7 +1090,6 @@ div.spio-modal-title {
   width: 1rem;
   height: 1rem;
   opacity: 1;
-  display: inline-block;
 }
 .wrap.is-shortpixel-settings-page section#tab-webp img#exifviewer-img-1 {
   margin-bottom: -7px;
@@ -988,11 +1100,11 @@ div.spio-modal-title {
 .wrap.is-shortpixel-settings-page section#tab-debug .flex {
   display: flex;
 }
-.wrap.is-shortpixel-settings-page section#tab-debug .env .flex, .wrap.is-shortpixel-settings-page section#tab-debug .fs .flex {
+.wrap.is-shortpixel-settings-page section#tab-debug .env .flex, .wrap.is-shortpixel-settings-page section#tab-debug .fs .flex, .wrap.is-shortpixel-settings-page section#tab-debug .functions .flex {
   flex-wrap: wrap;
   max-width: 450px;
 }
-.wrap.is-shortpixel-settings-page section#tab-debug .env .flex span, .wrap.is-shortpixel-settings-page section#tab-debug .fs .flex span {
+.wrap.is-shortpixel-settings-page section#tab-debug .env .flex span, .wrap.is-shortpixel-settings-page section#tab-debug .fs .flex span, .wrap.is-shortpixel-settings-page section#tab-debug .functions .flex span {
   width: 45%;
   padding: 4px;
 }
@@ -1012,6 +1124,56 @@ div.spio-modal-title {
 .wrap.is-shortpixel-settings-page section#tab-debug .table.notices > div > span {
   width: 18%;
   text-align: center;
+}
+.wrap.is-shortpixel-settings-page section#tab-debug .table.mcp-abilities-list {
+  margin-top: 12px;
+  max-width: 960px;
+}
+.wrap.is-shortpixel-settings-page section#tab-debug .table.mcp-abilities-list > div > span:nth-child(1) {
+  min-width: 220px;
+}
+.wrap.is-shortpixel-settings-page section#tab-debug .table.mcp-abilities-list > div > span:nth-child(3),
+.wrap.is-shortpixel-settings-page section#tab-debug .table.mcp-abilities-list > div > span:nth-child(4),
+.wrap.is-shortpixel-settings-page section#tab-debug .table.mcp-abilities-list > div > span:nth-child(5) {
+  text-align: center;
+  padding: 0 8px;
+}
+.wrap.is-shortpixel-settings-page section#tab-debug .debug-view-toggle {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.wrap.is-shortpixel-settings-page section#tab-debug .debug-views {
+  display: flex;
+  gap: 4px;
+  margin: 10px 0 20px;
+  border-bottom: 1px solid #ccc;
+}
+.wrap.is-shortpixel-settings-page section#tab-debug .debug-views label {
+  padding: 8px 16px;
+  margin-bottom: -1px;
+  border: 1px solid #ccc;
+  border-radius: 4px 4px 0 0;
+  background: #f3f3f3;
+  cursor: pointer;
+}
+.wrap.is-shortpixel-settings-page section#tab-debug .debug-views label:hover {
+  background: #fff;
+}
+.wrap.is-shortpixel-settings-page section#tab-debug #debug-view-spio:checked ~ .debug-views label[for=debug-view-spio],
+.wrap.is-shortpixel-settings-page section#tab-debug #debug-view-emr:checked ~ .debug-views label[for=debug-view-emr] {
+  background: #fff;
+  border-bottom-color: #fff;
+  font-weight: 700;
+}
+.wrap.is-shortpixel-settings-page section#tab-debug #debug-view-spio:focus-visible ~ .debug-views label[for=debug-view-spio],
+.wrap.is-shortpixel-settings-page section#tab-debug #debug-view-emr:focus-visible ~ .debug-views label[for=debug-view-emr] {
+  outline: 2px solid #1ABDCA;
+  outline-offset: -2px;
+}
+.wrap.is-shortpixel-settings-page section#tab-debug #debug-view-emr:checked ~ .debug-view-spio,
+.wrap.is-shortpixel-settings-page section#tab-debug #debug-view-spio:checked ~ .debug-view-spio ~ * {
+  display: none;
 }
 .wrap.is-shortpixel-settings-page section.banner {
   width: 100%;
@@ -1194,7 +1356,7 @@ div.spio-modal-title {
   box-shadow: none;
 }
 .wrap.is-shortpixel-settings-page #tab-overview .wrapper .dashboard-button:hover {
-  background: rgb(50.3421052632, 215.4868421053, 228.6578947368);
+  background: #32d7e5;
 }
 .wrap.is-shortpixel-settings-page #tab-overview .wrapper .dashboard-button i.switch {
   width: 18px;
@@ -1626,12 +1788,6 @@ div.spio-modal-title {
   width: 35px;
   height: 20px;
 }
-.wrap.is-shortpixel-settings-page #tab-ai .ai_filename_setting switch, .wrap.is-shortpixel-settings-page #tab-ai .ai_filename_setting content.ai_gen_filename {
-  filter: blur(1px);
-}
-.wrap.is-shortpixel-settings-page #tab-ai .ai_gen_filename {
-  opacity: 1 !important;
-}
 .wrap.is-shortpixel-settings-page #tab-exclusions .exclude-thumbnail-setting content {
   column-count: 3;
   column-width: 220px;
@@ -1822,6 +1978,8 @@ div.spio-modal-title {
   visibility: hidden;
   height: 0;
   transition: 500ms height;
+  margin: 0;
+  padding: 0;
 }
 .wrap.is-shortpixel-settings-page #tab-exclusions .exclude-patterns-setting .new-exclusion .size-option > div {
   margin: 8px 0;
@@ -2145,7 +2303,7 @@ div.spio-modal-title {
 .wrap.is-shortpixel-settings-page #tab-tools .button {
   min-height: 44px;
   color: #1ABDCA;
-  background-color: rgb(232.25, 232.25, 232.25);
+  background-color: #e8e8e8;
   border-radius: 6px;
   font-weight: 700;
   letter-spacing: 0.3px;
@@ -2153,7 +2311,7 @@ div.spio-modal-title {
   transition: all 0.1s ease-in-out;
 }
 .wrap.is-shortpixel-settings-page #tab-tools .button:hover {
-  background: rgb(50.3421052632, 215.4868421053, 228.6578947368);
+  background: #32d7e5;
   color: #fff;
 }
 .wrap.is-shortpixel-settings-page #tab-tools .option, .wrap.is-shortpixel-settings-page #tab-tools setting {

@@ -119,6 +119,123 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 	}
 
 	/**
+	 * Get the SQL clauses shared by the preview and its filtered totals.
+	 *
+	 * @return string The FROM, JOIN, and WHERE clauses for matching items.
+	 */
+	protected function matching_rows() {
+
+		return "FROM {$this->table()} main {$this->extra_joins()} WHERE {$this->base_where()}";
+	}
+
+	/**
+	 * Get the SQL clauses used to count items.
+	 * Handlers for large categories may yield separate clauses for non-overlapping ranges.
+	 *
+	 * @return Generator The SQL clauses for each count query.
+	 */
+	protected function count_sources() {
+
+		yield $this->matching_rows();
+	}
+
+	/**
+	 * Build the ORDER BY clause for the cleanup preview.
+	 *
+	 * @param string $column The validated column, or an empty string to use the default order.
+	 * @param string $direction The validated sort direction.
+	 * @return string The SQL ORDER BY clause or an empty string.
+	 */
+	protected function list_order_by( $column, $direction ) {
+
+		return $column ? "ORDER BY {$column} {$direction}" : '';
+	}
+
+	/**
+	 * Validate a metadata ID from the database or a cleanup cursor.
+	 *
+	 * @param int|string $value The metadata or parent ID.
+	 * @return string The ID as a decimal string to preserve unsigned BIGINT precision.
+	 * @throws UnexpectedValueException If the ID format is invalid.
+	 */
+	protected static function metadata_id( $value ) {
+
+		if ( ( ! is_string( $value ) && ! is_int( $value ) ) || ! preg_match( '/^[0-9]{1,20}$/D', (string) $value ) ) {
+			throw new UnexpectedValueException( 'Invalid metadata ID.' );
+		}
+
+		return (string) $value;
+	}
+
+	/**
+	 * Delete one metadata row through WordPress, with cleanup conditions on the final DELETE.
+	 *
+	 * @param string $type The WordPress metadata type.
+	 * @param string $id The validated metadata ID.
+	 * @param string $guarded_sql The DELETE query that rechecks the cleanup conditions.
+	 * @return int The number of rows deleted, zero or one.
+	 * @throws RuntimeException If WordPress cannot safely delete the metadata.
+	 */
+	protected function delete_guarded_metadata_by_mid( $type, $id, $guarded_sql ) {
+
+		global $wpdb;
+
+		if ( (string) (int) $id !== $id ) {
+			throw new RuntimeException( 'The metadata ID exceeds the range supported by WordPress.' );
+		}
+
+		$table = $this->table();
+		$pk = $this->pk();
+		$core_delete = "DELETE FROM `$table` WHERE `$pk` = ";
+		$pending = false;
+		$used = false;
+
+		// WordPress passes a scalar ID to the legacy post and comment hooks, and an array to the other hooks.
+		$hook = in_array( $type, [ 'post', 'comment' ], true ) ? "delete_{$type}meta" : "delete_{$type}_meta";
+		$before_delete = static function ($ids) use ($id, &$pending) {
+			if ( [ $id ] === array_map( 'strval', (array) $ids ) ) {
+				$pending = true;
+			}
+		};
+
+		// Replace the matching core query so the cleanup conditions are checked at deletion time.
+		$guard = static function ($sql) use ($core_delete, $id, $guarded_sql, &$pending, &$used) {
+			if ( $sql === $core_delete . $id || $sql === $core_delete . "'$id'" ) {
+				$pending = false;
+				$used = true;
+				return $guarded_sql;
+			}
+
+			if ( $pending && preg_match( '/^\s*(?:\/\*.*?\*\/\s*)*DELETE\b/is', $sql ) ) {
+				throw new RuntimeException( 'Could not safely qualify the native metadata deletion.' );
+			}
+
+			return $sql;
+		};
+
+		add_action( $hook, $before_delete, PHP_INT_MAX );
+		add_filter( 'query', $guard, PHP_INT_MIN );
+		try {
+			$delete = $this->delete_helper();
+			$deleted = $delete( (int) $id );
+
+			if ( $deleted && ! $used ) {
+				// A short-circuit filter can report success without removing the row.
+				$deleted = null === $wpdb->get_var( "SELECT $pk FROM $table WHERE $pk = $id" );
+			}
+
+			if ( $wpdb->last_error ) {
+				throw new RuntimeException( 'Could not delete metadata.' );
+			}
+
+			return (int) $deleted;
+		} finally {
+			remove_filter( 'query', $guard, PHP_INT_MIN );
+			remove_action( $hook, $before_delete, PHP_INT_MAX );
+		}
+	}
+
+	/**
 	 * These methods can be overridden by subclasses to provide the necessary
 	 * information about the date column used for the "keep last", date range filter and sorting.
 	 * 
@@ -126,6 +243,16 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 	 */
 	protected function date_column() {
 		return null;
+	}
+
+	/**
+	 * Whether detailed list rows should include and support filtering by size.
+	 * Summary counts can still calculate their aggregate size independently.
+	 *
+	 * @return bool
+	 */
+	protected function include_size_in_list() {
+		return true;
 	}
 
 	/**
@@ -260,13 +387,12 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 
 		/* ---------- from_total rule ---------- */
 		$sql = "
-			AND {$this->pk()} NOT IN (
+			AND main.{$this->pk()} NOT IN (
 				SELECT latest.{$this->pk()}
 				FROM (
-					SELECT {$this->pk()}
-					FROM   {$this->table()}
-					WHERE  {$this->base_where()}
-					ORDER  BY {$this->date_column()} DESC
+					SELECT main.{$this->pk()}
+					{$this->matching_rows()}
+					ORDER BY main.{$this->date_column()} DESC, main.{$this->pk()} DESC
 					LIMIT  %d
 				) AS latest
 			)
@@ -332,7 +458,9 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 			$columns[] = "{$this->truncated_value()} AS {$this->value_column()}";
 		}
 
-		$columns[] = "{$this->size_expression()} AS size";
+		if ( $this->include_size_in_list() ) {
+			$columns[] = "{$this->size_expression()} AS size";
+		}
 		$columns[] = "{$site_id} AS site_id";
 		$columns = array_merge( $columns, $this->extra_select() ); // extra select columns
 
@@ -340,9 +468,7 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 
 		$sql = "
 			SELECT {$select_columns}
-			FROM   {$this->table()} main
-				   {$this->extra_joins()}
-			WHERE  {$this->base_where()}
+				   {$this->matching_rows()}
 				   {$this->keep_days_filter()}
 				   {$this->keep_items_filter()}
 				   {$this->search_filter( $args )}
@@ -453,6 +579,10 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 
 		global $wpdb;
 
+		if ( ! $this->include_size_in_list() ) {
+			return '';
+		}
+
 		// We check if there are args since it can be called by the count method without args
 		$size = $args['size'] ?? 0;
 		$size_unit = $args['size_unit'] ?? 'B';
@@ -521,33 +651,31 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 
 			ADBC_Sites::instance()->switch_to_blog_id( $site['id'] );
 
-			// Make sure the tables exists in this blog
-			if ( ! ADBC_Tables::is_table_exists( $this->table() ) ) {
+			try {
+				if ( ! ADBC_Tables::is_table_exists( $this->table() ) ) {
+					continue;
+				}
+
+				$select = "SELECT COUNT(main.{$this->pk()}) AS count,
+				                  SUM({$this->size_expression()}) AS size";
+				$filters = $this->keep_days_filter()
+					. $this->keep_items_filter()
+					. $this->search_filter( $args )
+					. $this->date_filter( $args )
+					. $this->size_filter( $args );
+
+				foreach ( $this->count_sources() as $source ) {
+					$row = $wpdb->get_row( "$select $source $filters", ARRAY_A );
+					if ( $wpdb->last_error ) {
+						throw new RuntimeException( 'Could not count cleanup items.' );
+					}
+
+					$total['count'] += (int) $row['count'];
+					$total['size'] += (int) $row['size'];
+				}
+			} finally {
 				ADBC_Sites::instance()->restore_blog();
-				continue; // nothing to do on this blog
 			}
-
-			$sql = "
-				SELECT COUNT({$this->pk()}) AS count,
-					   SUM({$this->size_expression()}) AS size
-				FROM   {$this->table()} main
-				   	   {$this->extra_joins()}
-				WHERE  {$this->base_where()}
-				       {$this->keep_days_filter()}
-				       {$this->keep_items_filter()}
-				       {$this->search_filter( $args )}
-					   {$this->date_filter( $args )}
-					   {$this->size_filter( $args )}
-			";
-
-			$row = $wpdb->get_row( $sql, ARRAY_A );
-
-			if ( ! empty( $row ) ) {
-				$total['count'] += (int) $row['count'];
-				$total['size'] += (int) $row['size'];
-			}
-
-			ADBC_Sites::instance()->restore_blog();
 
 		}
 
@@ -577,7 +705,7 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 		$apply_sort = in_array( $sort_col, $this->sortable_columns(), true ) && (
 			( $site_arg === 'all' && $this->is_all_sites_sortable() ) || ( $site_arg !== 'all' )
 		);
-		$maybe_order_by = $apply_sort ? "ORDER BY {$sort_col} {$sort_dir}" : '';
+		$maybe_order_by = $this->list_order_by( $apply_sort ? $sort_col : '', $sort_dir );
 
 		// Resolve sites once.
 		$sites = ADBC_Sites::instance()->get_sites_list( $site_arg );
@@ -587,13 +715,18 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 
 			$site = reset( $sites );
 
-			$rows = $this->list_single_site_rows(
-				$site['id'],
-				$args,
-				$per_page,
-				$offset,
-				$maybe_order_by
-			);
+			ADBC_Sites::instance()->switch_to_blog_id( $site['id'] );
+			try {
+				$rows = $this->list_single_site_rows(
+					$site['id'],
+					$args,
+					$per_page,
+					$offset,
+					$maybe_order_by
+				);
+			} finally {
+				ADBC_Sites::instance()->restore_blog();
+			}
 
 			return $this->add_composite_id( $rows );
 		}
@@ -609,24 +742,16 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 
 			ADBC_Sites::instance()->switch_to_blog_id( $site['id'] );
 
-			// Make sure the tables exists in this blog
-			if ( ! ADBC_Tables::is_table_exists( $this->table() ) ) {
+			try {
+				if ( ADBC_Tables::is_table_exists( $this->table() ) ) {
+					$branches = array_merge(
+						$branches,
+						$this->build_branches_for_site( $site['id'], $args, $maybe_order_by, $branch_batch_size, $needs_collation_fix )
+					);
+				}
+			} finally {
 				ADBC_Sites::instance()->restore_blog();
-				continue; // nothing to do on this blog
 			}
-
-			$branches = array_merge(
-				$branches,
-				$this->build_branches_for_site(
-					$site['id'],
-					$args, // pass whole arg set for WHERE glue
-					$maybe_order_by, // pass sorting column and order or null
-					$branch_batch_size,  // pass limit for this branch
-					$needs_collation_fix
-				)
-			);
-
-			ADBC_Sites::instance()->restore_blog();
 		}
 
 		if ( empty( $branches ) ) {
@@ -645,6 +770,9 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 		$sql = $wpdb->prepare( $sql, $per_page, $offset );
 
 		$rows = $wpdb->get_results( $sql, ARRAY_A );
+		if ( $wpdb->last_error ) {
+			throw new RuntimeException( 'Could not list cleanup items.' );
+		}
 
 		return $this->add_composite_id( $rows );
 
@@ -665,11 +793,8 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 
 		global $wpdb;
 
-		ADBC_Sites::instance()->switch_to_blog_id( $site_id );
-
 		// Make sure the tables exists in this blog
 		if ( ! ADBC_Tables::is_table_exists( $this->table() ) ) {
-			ADBC_Sites::instance()->restore_blog();
 			return [];
 		}
 
@@ -678,7 +803,9 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 		$columns[] = "main.{$this->pk()}";
 		$columns[] = "main.{$this->name_column()}";
 		$columns[] = "{$this->truncated_value()} AS {$this->value_column()}";
-		$columns[] = "{$this->size_expression()} AS size";
+		if ( $this->include_size_in_list() ) {
+			$columns[] = "{$this->size_expression()} AS size";
+		}
 		$columns[] = "{$site_id} AS site_id";
 		$columns = array_merge( $columns, $this->extra_select() );
 
@@ -686,9 +813,7 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 
 		$sql = "
 			SELECT {$select_columns}
-			FROM   {$this->table()} main
-				   {$this->extra_joins()}
-			WHERE  {$this->base_where()}
+			{$this->matching_rows()}
 				   {$this->keep_days_filter()}
 				   {$this->keep_items_filter()}
 				   {$this->search_filter( $args )}
@@ -700,28 +825,77 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 
 		$sql = $wpdb->prepare( $sql, $per_page, $offset );
 		$rows = $wpdb->get_results( $sql, ARRAY_A );
-
-		ADBC_Sites::instance()->restore_blog();
+		if ( $wpdb->last_error ) {
+			throw new RuntimeException( 'Could not list cleanup items.' );
+		}
 
 		return $rows;
 	}
 
 	/**
-	 * Purges all items of this type across all sites.
-	 * This method deletes all items that match the base WHERE clause and the keep last rules.
-	 * This method purges the items using either native or SQL method depending on the settings.
-	 * 
+	 * Run one cleanup batch for a background job on the given site.
+	 *
+	 * @param int $site_id The site ID.
+	 * @param int $limit The requested batch size, capped at 20 by this implementation.
+	 * @return array The number of processed items and deleted rows.
+	 */
+	public function purge_batch( $site_id, $limit = 20 ) {
+
+		return ADBC_Change_Log::run( 'purge_items', [ 'items_type' => $this->items_type()], function () use ($site_id, $limit) {
+			global $wpdb;
+
+			$request = new WP_REST_Request( 'GET' );
+			$request->set_query_params( [
+				'site' => $site_id,
+				'itemsType' => $this->items_type(),
+				'itemsPerPage' => min( 20, max( 1, (int) $limit ) ),
+				'currentPage' => 1,
+			] );
+			$args = ADBC_Common_Validator::sanitize_filters( $request );
+
+			// Internal callers must retain the requested site in Free as well.
+			$args['site_id'] = $site_id;
+			$wpdb->last_error = '';
+			try {
+				$rows = $this->list( $args );
+				if ( $wpdb->last_error ) {
+					throw new RuntimeException( 'Could not select the next cleanup batch.' );
+				}
+				if ( ! $rows ) {
+					return [ 'processed' => 0, 'deleted' => 0 ];
+				}
+				$items = array_map( static fn( $row ) => array_merge( $row, $row['composite_id'] ), $rows );
+				$deleted = $this->delete( $items );
+				if ( $wpdb->last_error ) {
+					throw new RuntimeException( 'The cleanup batch could not be deleted.' );
+				}
+				if ( $deleted < 1 ) {
+					throw new RuntimeException( 'Cleanup made no progress. Review the remaining items before retrying.' );
+				}
+				return [ 'processed' => count( $items ), 'deleted' => (int) $deleted ];
+			} finally {
+				ADBC_Sites::instance()->restore_blog();
+			}
+		}, [] );
+	}
+
+	/**
+	 * Purge items that match the cleanup and retention rules across all sites.
+	 *
 	 * @return int The number of deleted items.
 	 */
 	public function purge() {
 
-		$cleanup_method = ADBC_Settings::instance()->get_setting( 'sql_or_native_cleanup_method' );
+		return ADBC_Change_Log::run( 'purge_items', [ 'items_type' => $this->items_type()], function () {
 
-		if ( $cleanup_method === 'native' )
-			return $this->purge_native();
-		else
-			return $this->purge_sql();
+			$cleanup_method = ADBC_Settings::instance()->get_setting( 'sql_or_native_cleanup_method' );
 
+			if ( $cleanup_method === 'native' )
+				return $this->purge_native();
+			else
+				return $this->purge_sql();
+
+		}, [ 'count_result' => 'processed_items' ] );
 	}
 
 	/**
@@ -734,14 +908,16 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 	 * @return int The number of affected rows.
 	 */
 	public function delete( $items ) {
+		return ADBC_Change_Log::run( 'delete_items', [ 'items_type' => $this->items_type(), 'selected' => $items ], function () use ($items) {
 
-		$cleanup_method = ADBC_Settings::instance()->get_setting( 'sql_or_native_cleanup_method' );
+			$cleanup_method = ADBC_Settings::instance()->get_setting( 'sql_or_native_cleanup_method' );
 
-		if ( $cleanup_method === 'native' )
-			return $this->delete_native( $items );
-		else
-			return $this->delete_sql( $items );
+			if ( $cleanup_method === 'native' )
+				return $this->delete_native( $items );
+			else
+				return $this->delete_sql( $items );
 
+		}, [ 'count_result' => 'processed_items' ] );
 	}
 
 	/**
@@ -817,12 +993,12 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 
 			$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 
-			$sql = "DELETE FROM {$this->table()} main
+			$sql = "DELETE FROM {$this->table()}
 					WHERE {$this->pk()} IN ( $placeholders )";
 
 			$sql = $wpdb->prepare( $sql, ...$ids );
 
-			$affected += $wpdb->query( $sql );
+			$affected += ADBC_Change_Log::query( $sql );
 
 			ADBC_Sites::instance()->restore_blog();
 
@@ -843,7 +1019,6 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 		global $wpdb;
 
 		$keep_days_sql = $this->keep_days_filter();
-		$keep_items_sql = $this->keep_items_filter();
 
 		$helper = $this->delete_helper();
 		$tail = $this->delete_helper_tail_args();
@@ -861,6 +1036,7 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 				continue; // nothing to do on this blog
 			}
 
+			$keep_items_sql = $this->keep_items_filter();
 			while ( true ) {
 
 				$ids = $wpdb->get_col( "
@@ -902,7 +1078,6 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 		global $wpdb;
 
 		$keep_days_sql = $this->keep_days_filter();
-		$keep_items_sql = $this->keep_items_filter();
 
 		$deleted = 0;
 
@@ -910,6 +1085,13 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 
 			ADBC_Sites::instance()->switch_to_blog_id( $site['id'] );
 
+			// Make sure the tables exists in this blog
+			if ( ! ADBC_Tables::is_table_exists( $this->table() ) ) {
+				ADBC_Sites::instance()->restore_blog();
+				continue; // nothing to do on this blog
+			}
+
+			$keep_items_sql = $this->keep_items_filter();
 			// Wrap in a derived table to dodge MySQL error 1093
 			$sql = "
 				DELETE FROM {$this->table()}
@@ -925,7 +1107,7 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 				)
 			";
 
-			$deleted += $wpdb->query( $sql );
+			$deleted += ADBC_Change_Log::query( $sql );
 
 			ADBC_Sites::instance()->restore_blog();
 
@@ -965,15 +1147,6 @@ abstract class ADBC_Abstract_Cleanup_Handler implements ADBC_Cleanup_Type_Handle
 	 */
 	public function can_have_keep_last() {
 		return $this->date_column() !== null;
-	}
-
-	/**
-	 * Returns the documentation URL for this handler.
-	 *
-	 * @return string The documentation URL for this handler.
-	 */
-	public function get_documentation_url() {
-		return $this->documentation_url();
 	}
 
 }

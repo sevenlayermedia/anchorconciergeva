@@ -4,6 +4,7 @@ use ShortPixel\Notices\NoticeController as NoticeController;
 use ShortPixel\Controller\StatsController as StatsController;
 use ShortPixel\Controller\QueueController as QueueController;
 use ShortPixel\Controller\AdminNoticesController as AdminNoticesController;
+use ShortPixel\Controller\Abilities\AbilitiesController as AbilitiesController;
 use ShortPixel\ShortPixelLogger\ShortPixelLogger as Log;
 
 
@@ -18,27 +19,52 @@ $q = $opt->getQueue('media');
 $env = \wpSPIO()->env();
 $fs = \wpSPIO()->filesystem();
 
+// Enable Media Replace gets its own view in this tab. Its data comes only from the action at the end of the tab.
+$emrActive = $env->plugin_active('emr');
+// `debug-view=emr` in the URL opens that view: EMR redirects back with it after its debug actions.
+$emrViewOpen = (true === $emrActive && isset($_GET['debug-view']) && 'emr' === sanitize_key(wp_unslash($_GET['debug-view'])));
+
 $debugUrl = add_query_arg(array('part' => 'debug', 'noheader' => true), $this->url);
 
 if (Log::isManualDebug())
 {
   $debugUrl = add_query_arg(['SHORTPIXEL_DEBUG' => sanitize_text_field($_GET['SHORTPIXEL_DEBUG'])], $debugUrl);
 }
+
+$logFileUrl = Log::getLogUrl();
 ?>
 
 <section id="tab-debug" class="<?php echo esc_attr(($this->display_part == 'debug') ? 'active setting-tab' :'setting-tab'); ?>" data-part="debug">
-  <h2><a class='tab-link' href='javascript:void(0);' data-id="tab-debug">
-    <?php esc_html_e('Debug','shortpixel-image-optimiser');?></a>
+  <h2>
+    <?php esc_html_e('Debug','shortpixel-image-optimiser');?>
   </h2>
 
+  <?php
+  /* With Enable Media Replace active the tab shows two views, switched in CSS
+   * only: the radio buttons come first so that `:checked ~` reaches the menu
+   * and both views. The ShortPixel view is `.debug-view-spio`; the EMR view
+   * is everything after it (the sections printed by the action at the end),
+   * so the action keeps its place as the last thing in the tab. */
+  if (true === $emrActive): ?>
+  <input type="radio" name="debug-view" id="debug-view-spio" class="debug-view-toggle" <?php checked(false, $emrViewOpen); ?>>
+  <input type="radio" name="debug-view" id="debug-view-emr" class="debug-view-toggle" <?php checked(true, $emrViewOpen); ?>>
+  <div class="debug-views">
+    <label for="debug-view-spio"><?php esc_html_e('ShortPixel Image Optimizer', 'shortpixel-image-optimiser'); ?></label>
+    <label for="debug-view-emr"><?php esc_html_e('Enable Media Replace', 'shortpixel-image-optimiser'); ?></label>
+  </div>
+  <?php endif; ?>
+
+  <div class="debug-view-spio">
+
   <div class='env'>
-    <h3><?php esc_html_e('Environment', 'shortpixel'); ?></h3>
+    <h3><?php esc_html_e('Environment', 'shortpixel-image-optimiser'); ?></h3>
     <div class='flex'>
       <span>NGINX</span><span><?php var_export($this->is_nginx); ?></span>
       <span>KeyVerified</span><span><?php var_export($view->key->is_verifiedkey); ?></span>
       <span>HtAccess writable</span><span><?php var_export($this->is_htaccess_writable); ?></span>
       <span>Multisite</span><span><?php var_export($this->is_multisite); ?></span>
       <span>Main site</span><span><?php var_export($this->is_mainsite); ?></span>
+      <span>Network Admin</span><span><?php var_export($this->is_network_admin); ?></span>
       <span>Constant key</span><span><?php var_export($view->key->is_constant_key); ?></span>
       <span>Hide Key</span><span><?php var_export($view->key->hide_api_key); ?></span>
       <span>Has Nextgen</span><span><?php var_export($this->has_nextgen); ?></span>
@@ -64,6 +90,7 @@ if (Log::isManualDebug())
 				<span>Uploads Base</span><span><?php echo esc_html((defined('SHORTPIXEL_UPLOADS_BASE')) ? SHORTPIXEL_UPLOADS_BASE : 'not defined'); ?></span>
 				<span>Uploads Name</span><span><?php echo esc_html((defined('SHORTPIXEL_UPLOADS_NAME')) ? SHORTPIXEL_UPLOADS_NAME : 'not defined'); ?></span>
 				<span>Backup Folder</span><span><?php echo esc_html((defined('SHORTPIXEL_BACKUP_FOLDER')) ? SHORTPIXEL_BACKUP_FOLDER : 'not defined'); ?></span>
+        <span>LogFile</span><span><?php echo esc_html($logFileUrl); ?></span>
 			
 
         <span>
@@ -72,8 +99,18 @@ if (Log::isManualDebug())
 		</div>
   </div> <!-- /env -->
 
+  <div class='functions'>
+    <h3><?php esc_html_e('Functions Usuable', 'shortpixel-image-optimiser'); ?></h3>
+    <div class='flex'>
+      <span>Finfo open</span><span><?php var_export(\wpSPIO()->env()->is_function_usable('finfo_open')); ?></span>
+      <span>MimeContent Type</span><span><?php var_export(\wpSPIO()->env()->is_function_usable('mime_content_type')) ?></span>
+      <span>Curl Init</span><span><?php var_export(\wpSPIO()->env()->is_function_usable('curl_init')); ?></span>    
+    </div>
+
+  </div>
+
   <div class='fs'>
-    <h3><?php esc_html_e('FileSystem', 'shortpixel'); ?></h3>
+    <h3><?php esc_html_e('FileSystem', 'shortpixel-image-optimiser'); ?></h3>
     <div class='flex'>
        <span>WpFileBase</span><span><?php var_export($fs->getWPFileBase()); ?></span>
        <span>Upload Base</span><span><?php var_export($fs->getWPUploadBase()); ?></span>
@@ -84,7 +121,7 @@ if (Log::isManualDebug())
   </div>
 
   <div class='settings'>
-    <h3><?php esc_html_e('Settings', 'shortpixel'); ?></h3>
+    <h3><?php esc_html_e('Settings', 'shortpixel-image-optimiser'); ?></h3>
     <?php $local = $this->view->key;
 
       $local->apiKey = strlen($local->apiKey) . ' chars'; ?>
@@ -98,17 +135,18 @@ if (Log::isManualDebug())
     <?php $settings = (array) $this->view->data;
      ksort($settings);
     ?>
-    <h4>Settings</h4>
+    <h4><?php _e('Settings', 'shortpixel-image-optimiser'); ?></h4>
     <pre><?php var_export($settings); ?></pre>
 
-  	<form method="POST" action="<?php echo esc_url(add_query_arg(['sp-action' => 'action_debug_editSetting'],$debugUrl)) ?>">
+  	<form method="POST" action="<?php 
+    echo esc_url(add_query_arg(['sp-action' => 'action_debug_editSetting'],$debugUrl)) ?>">
 
       <?php wp_nonce_field($this->form_action, 'sp-nonce'); ?>
 
       <select name="edit_setting">
           <option value="">&nbsp;</option>
       <?php foreach($settings as $name => $value): ?>
-        <option value="<?php echo $name ?>"><?php echo $name  ?></option>
+        <option value="<?php echo esc_attr($name); ?>"><?php echo esc_html($name); ?></option>
       <?php endforeach; ?>
     </select>
       New Value <input name="new_value" value="">
@@ -120,16 +158,16 @@ if (Log::isManualDebug())
 
 
   <div class='quotadata'>
-    <h3><?php esc_html_e('Quota Data', 'shortpixel'); ?></h3>
+    <h3><?php esc_html_e('Quota Data', 'shortpixel-image-optimiser'); ?></h3>
     <pre><?php var_export($this->quotaData); ?></pre>
   </div>
 
 
   <div class='debug-quota'>
-    <form method="POST" action="<?php echo esc_url(add_query_arg(array('sp-action' => 'action_debug_resetquota'), $debugUrl)) ?>">
-			<?php wp_nonce_field($this->form_action, 'sp-nonce'); ?>
-      <button class='button' type='submit'>Clear Quota Data</button>
-      </form>
+    <a href="<?php echo $this->getActionLink('action_debug_resetquota', ['part' => 'debug']);  ?>" class='button'>
+        <?php _e('Clear Quota Data', 'shortpixel-image-optimiser');  ?>
+    </a>
+
   </div>
   <div class="stats env">
       <h3><?php esc_html_e('Stats', 'shortpixel-image-optimiser'); ?></h3>
@@ -166,11 +204,56 @@ if (Log::isManualDebug())
 	</div> <!-- stats -->
 
   <div class='debug-stats'>
-    <form method="POST" action="<?php echo esc_url(add_query_arg(array('sp-action' => 'action_debug_resetStats'), $debugUrl)) ?>"
-      >
-			<?php wp_nonce_field($this->form_action, 'sp-nonce'); ?>
-      <button class='button' type='submit'>Clear statistics cache</button>
-      </form>
+    <a href="
+    <?php echo $this->getActionLink('action_debug_resetStats', ['part' => 'debug']); ?>" class="button">
+    <?php _e('Clear Statistics', 'shortpixel-image-optimiser'); ?>
+  </a>
+
+  </div>
+
+  <?php
+    $abilitiesController = AbilitiesController::getInstance();
+    $abilitiesCatalog = $abilitiesController->getAbilities();
+    $abilitiesApiAvailable = $abilitiesController->isApiAvailable();
+    $abilitiesInitEnabled = (bool) apply_filters( 'shortpixel/abilities/init', true );
+  ?>
+  <div class="mcp-abilities env">
+    <h3><?php esc_html_e('SPIO MCP Abilities', 'shortpixel-image-optimiser'); ?> (<?php echo esc_html(count($abilitiesCatalog)); ?>)</h3>
+    <div class='flex'>
+      <span>Abilities API</span><span><?php var_export($abilitiesApiAvailable); ?></span>
+      <span>Registration enabled</span><span><?php var_export($abilitiesInitEnabled); ?></span>
+    </div>
+
+    <div class='table mcp-abilities-list'>
+      <div class='head'>
+        <span>Name</span>
+        <span>Label</span>
+        <span>Permission</span>
+        <span>MCP</span>
+        <span>Registered</span>
+      </div>
+      <?php foreach ( $abilitiesCatalog as $abilityName => $abilityArgs ) :
+        $permission = 'unknown';
+        if ( isset( $abilityArgs['permission_callback'] ) && is_array( $abilityArgs['permission_callback'] ) ) {
+          $callbackMethod = $abilityArgs['permission_callback'][1] ?? '';
+          if ( 'userCanManage' === $callbackMethod ) {
+            $permission = 'manage_options';
+          } elseif ( 'userCanOptimize' === $callbackMethod ) {
+            $permission = 'edit_others_posts';
+          }
+        }
+        $mcpPublic = ! empty( $abilityArgs['meta']['mcp']['public'] );
+        $isRegistered = $abilitiesController->isAbilityRegistered( $abilityName );
+      ?>
+      <div title="<?php echo esc_attr( $abilityArgs['description'] ?? '' ); ?>">
+        <span><?php echo esc_html( $abilityName ); ?></span>
+        <span><?php echo esc_html( $abilityArgs['label'] ?? '' ); ?></span>
+        <span><?php echo esc_html( $permission ); ?></span>
+        <span><?php echo $mcpPublic ? 'Y' : 'N'; ?></span>
+        <span><?php echo $isRegistered ? 'Y' : 'N'; ?></span>
+      </div>
+      <?php endforeach; ?>
+    </div>
   </div>
 
   <?php $noticeController =  NoticeController::getInstance();
@@ -198,21 +281,17 @@ if (Log::isManualDebug())
       <span><?php echo ($noticeObj->isDone()) ? 'Y' : 'N'; ?> </span>
       <span><?php echo ($noticeObj->isDismissed()) ? 'Y' : 'N'; ?> </span>
       <span><?php echo ($noticeObj->isPersistent()) ? 'Y' : 'N'; ?> </span>
-			<span><?php echo $exclude ?></span>
-			<span><?php echo $include ?></span>
-
+			 <span><?php echo esc_html($exclude); ?></span>
+			 <span><?php echo esc_html($include); ?></span>
   </div>
 
-
-  <?php endforeach ?>
-  </div>
+  <?php endforeach; ?>
 
   <div class='debug-notices'>
-    <form method="POST" action="<?php echo esc_url(add_query_arg(array('sp-action' => 'action_debug_resetNotices'), $debugUrl)) ?>"
-      >
-			<?php wp_nonce_field($this->form_action, 'sp-nonce'); ?>
-      <button class='button' type='submit'>Reset Notices</button>
-      </form>
+    <a href="<?php echo $this->getActionLink('action_debug_resetNotices', ['part' => 'debug']); ?>" class="button">
+      <?php _e('Reset Notices', 'shortpixel-image-optimiser'); ?>
+    </a>
+
   </div>
 
 	<div class='trigger-notices'>
@@ -340,14 +419,39 @@ if (Log::isManualDebug())
 
 <p></p>
 
-
-
 <div class='debug-key'>
-	<form method="POST" action="<?php echo esc_url(add_query_arg(array('sp-action' => 'action_debug_removeProcessorKey'),$debugUrl)) ?>"
-		>
-		<?php wp_nonce_field($this->form_action, 'sp-nonce'); ?>
-		<button class='button' type='submit'>Reset Processor Key</button>
-		</form>
+  <a href="<?php echo $this->getActionLink('action_debug_removeProcessorKey', ['part' => 'debug']); ?>" 
+  class='button'><?php _e('Reset Processor Key', 'shortpixel-image-optimiser'); ?></a>
+
 </div>
+
+<?php // Closes the notices table opened above (`.table.notices`), which holds everything up to here: sections of other plugins start outside it. ?>
+</div>
+
+</div> <!-- /debug-view-spio -->
+
+<?php
+/**
+ * Fires at the end of the Debug tab, after the plugin's own debug data.
+ *
+ * Other ShortPixel plugins print their own debug sections here (Enable Media
+ * Replace does). While Enable Media Replace is active, what is printed here
+ * is the "Enable Media Replace" view of the tab, and is hidden in the
+ * "ShortPixel Image Optimizer" view. SPIO only fires the action: it does not
+ * load or look for the data of the other plugin. A section brings its own
+ * heading and handles its own actions: the settings script sends only the
+ * forms in `.debug-view-spio` through its AJAX save, so a form printed here
+ * submits to its own target. The stylesheet rules of this tab
+ * (`.env .flex`, `.table`) apply to it. The tab, and so this action, exists
+ * only while debug mode is on.
+ *
+ * @param string $debugTabUrl URL of this Debug tab (with the manual
+ *                            SHORTPIXEL_DEBUG argument when it is in use),
+ *                            for links and redirects that come back here.
+ *                            With `debug-view=emr` added, the tab opens on
+ *                            the Enable Media Replace view.
+ */
+do_action('shortpixel/settings/debug/sections', remove_query_arg('noheader', $debugUrl));
+?>
 
 </section>

@@ -33,7 +33,7 @@ class ShortPixelFeedback {
         }
         // Deactivation
         add_filter( 'plugin_action_links_' . plugin_basename( $this->plugin_file ), array( $this, 'filterActionLinks') );
-				add_filter('network_admin_plugin_action_links_' . plugin_basename( $this->plugin_file ), array( $this, 'filterActionLinks'));
+		add_filter('network_admin_plugin_action_links_' . plugin_basename( $this->plugin_file ), array( $this, 'filterActionLinks'));
         add_action( 'admin_footer-plugins.php', array( $this, 'goodbyeAjax') );
         add_action( 'wp_ajax_shortpixel_deactivate_plugin', array( $this, 'deactivatePluginCallback') );
 
@@ -70,19 +70,19 @@ class ShortPixelFeedback {
       //  $form['body'] = 'bs';
 
         // Build the HTML to go in the form
-        $html = '<div class="shortpixel-deactivate-form-head"><strong>' . esc_html__( $form['heading'] ) . '</strong></div>';
+        $html = '<div class="shortpixel-deactivate-form-head"><strong>' . esc_html( $form['heading'] ) . '</strong></div>';
         $html .= '<div class="shortpixel-deactivate-form-body">';
         if( is_array( $form['options'] ) ) {
             $html .= '<div class="shortpixel-deactivate-options">';
-            $html .= '<p><strong>' . esc_html__( $form['body'] ) . '</strong></p><p>';
+            $html .= '<p><strong>' . esc_html( $form['body'] ) . '</strong></p><p>';
             foreach( $form['options'] as $key => $option ) {
                 $html .= '<input type="radio" name="shortpixel-deactivate-reason" id="' . esc_attr( $key ) . '" value="' . esc_attr( $key ) . '"> <label for="' . esc_attr( $key ) . '">' . esc_attr( $option ) . '</label><br>';
             }
-            $html .= '</p><label id="shortpixel-deactivate-details-label" for="shortpixel-deactivate-reasons"><strong>' . esc_html__( $form['details'] ) .'</strong></label><textarea name="shortpixel-deactivate-details" id="shortpixel-deactivate-details" rows="2" style="width:100%"></textarea>';
+            $html .= '</p><label id="shortpixel-deactivate-details-label" for="shortpixel-deactivate-reasons"><strong>' . esc_html( $form['details'] ) .'</strong></label><textarea name="shortpixel-deactivate-details" id="shortpixel-deactivate-details" rows="2" style="width:100%"></textarea>';
             $html .= '</div><!-- .shortpixel-deactivate-options -->';
         }
         $html .= '<hr/>';
-        $html .= '<span title="' . __( 'Un-check this if you don\\\'t plan to use ShortPixel in the future on this website. You might also want to run a Bulk Delete SP Metadata before removing the plugin (Media Library -> Bulk ShortPixel).', 'shortpixel-image-optimiser' )
+        $html .= '<span title="' . __( 'Un-check this if you don\\\'t plan to use ShortPixel in the future on this website. You might also want to run a Bulk Delete SP Metadata before removing the plugin (Media -> Bulk ShortPixel).', 'shortpixel-image-optimiser' )
             . '">'
             . sprintf(esc_html__(  'If you want to completely uninstall ShortPixel from your site, please go to %s Settings → ShortPixel → Tools %s.', 'shortpixel-image-optimiser' ),'<a href="' . esc_url(admin_url('/options-general.php?page=wp-shortpixel-settings&part=tools'))  . '">', '</a>') . '</span><br>';
         $html .= '<hr/>';
@@ -187,11 +187,11 @@ class ShortPixelFeedback {
                     formContainer = $(formID),
                     deactivated = true,
                     detailsStrings = {
-                        'setup' : '<?php esc_html_e( 'What was the dificult part ?', 'shortpixel-image-optimiser') ?>',
-                        'docs' : '<?php esc_html_e( 'What can we describe more ?', 'shortpixel-image-optimiser' ) ?>',
-                        'features' : '<?php esc_html_e( 'How could we improve ?', 'shortpixel-image-optimiser' ) ?>',
-                        'better-plugin' : '<?php esc_html_e( 'Can you mention it ?', 'shortpixel-image-optimiser' ) ?>',
-                        'incompatibility' : '<?php esc_html_e( 'With what plugin or theme is incompatible ?', 'shortpixel-image-optimiser' ) ?>',
+                        'setup' : '<?php esc_html_e( 'What was the difficult part?', 'shortpixel-image-optimiser') ?>',
+                        'docs' : '<?php esc_html_e( 'What should we explain better?', 'shortpixel-image-optimiser' ) ?>',
+                        'features' : '<?php esc_html_e( 'How could we improve?', 'shortpixel-image-optimiser' ) ?>',
+                        'better-plugin' : '<?php esc_html_e( 'Which plugin is it?', 'shortpixel-image-optimiser' ) ?>',
+                        'incompatibility' : '<?php esc_html_e( 'Which plugin or theme is it incompatible with?', 'shortpixel-image-optimiser' ) ?>',
                         'maintenance' : '<?php esc_html_e( 'Please specify', 'shortpixel-image-optimiser') ?>',
 												'temporary' : '',
                     };
@@ -232,7 +232,7 @@ class ShortPixelFeedback {
                         }
                         $('html,body').animate({ scrollTop: Math.max(0, offset.top - 50) });
                     }});
-                    formContainer.html( '<?php echo $html; ?>');
+                    formContainer.html( <?php echo json_encode($html); ?> );
 
                     formContainer.on( 'change', 'input[type=radio]', function(){
 
@@ -313,16 +313,13 @@ class ShortPixelFeedback {
             'incompatibility' => __( 'Incompatible with theme or plugin',  'shortpixel-image-optimiser' ),
             'maintenance'     => __( 'Other',  'shortpixel-image-optimiser' ),
         );
-        $form['details'] = __( 'How could we improve ?',  'shortpixel-image-optimiser');
+        $form['details'] = __( 'How could we improve?',  'shortpixel-image-optimiser');
         return $form;
     }
 
     public function deactivatePluginCallback() {
 
         check_ajax_referer( 'shortpixel_deactivate_plugin', 'security' );
-
-
-				Log::addDebug('Deactive Plugin Callback POST', $_POST);
 
         if ( isset($_POST['reason']) && isset($_POST['details']) && isset($_POST['anonymous']) ) {
             require_once(\WPSPIO()->plugin_path() . 'class/view/shortpixel-plugin-request.php');

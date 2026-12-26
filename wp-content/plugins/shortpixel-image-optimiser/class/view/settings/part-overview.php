@@ -26,7 +26,7 @@ $bulkblock = $dashboard->bulkblock;
   <div class='wrapper top-row step-highlight-1'>
      <div class='panel first-panel'>
 
-       <div class="first-line <?php echo $mainblock->icon ?>">
+       <div class="first-line <?php echo esc_attr($mainblock->icon); ?>">
          <i class='shortpixel-icon mainblock-status '></i>
 
 					<div class='status-ok'>
@@ -46,7 +46,7 @@ $bulkblock = $dashboard->bulkblock;
          <hr>
          <div class="second-line">
         <?php if (property_exists($mainblock, 'optimized')): ?>
-         <div class="optimized"><?php echo $mainblock->optimized ?></div>
+         <div class="optimized"><?php echo esc_html($mainblock->optimized); ?></div>
              <i class='shortpixel-icon file'></i>
              <div class="optimized-message"><?php esc_html_e('Optimized images and thumbnails from the Media Library and Custom Media', 'shortpixel-image-optimiser'); ?></div>
         <?php endif; ?>
@@ -81,7 +81,7 @@ $bulkblock = $dashboard->bulkblock;
                              " stroke-width="16" fill-opacity="0" style="stroke-dasharray: 289.027px, 289.027px; stroke-dashoffset: <?php echo $total_circle ?>px;">
                          </path>
                          <text class="text" x="50" y="50"><?php
-                         echo $view->averageCompression;
+                         echo esc_html($view->averageCompression);
                           ?> %</text>
              </svg>
        <?php endif; ?>
@@ -100,7 +100,7 @@ $bulkblock = $dashboard->bulkblock;
      <div class='panel first-panel dashboard-optimize'>
 
         <i class='shortpixel-icon box-archive'></i>
-        <h4><?php _e('Optimize new Images', 'shortpixel-image-optimizer'); ?></h4>
+        <h4><?php _e('Optimize new Images', 'shortpixel-image-optimiser'); ?></h4>
 
         <span class='status-wrapper'><i class='shortpixel-icon status-icon ok'></i><span class='status-line'></span></span>
 
@@ -117,20 +117,20 @@ $bulkblock = $dashboard->bulkblock;
 
      <div class='panel second-panel dashboard-bulk'>
        <i class='shortpixel-icon bulk'></i>
-       <h4><?php _e('Bulk Actions', 'shortpixel-image-optimizer'); ?></h4>
+       <h4><?php _e('Bulk Actions', 'shortpixel-image-optimiser'); ?></h4>
 
 
         <span class='status-wrapper'>
           <span class='status-line'>
 
-            <?php echo $bulkblock->message ?>
-            <i class='shortpixel-icon status-icon <?php echo $bulkblock->icon ?>'></i>
+            <?php echo esc_html($bulkblock->message); ?>
+            <i class='shortpixel-icon status-icon <?php echo esc_attr($bulkblock->icon); ?>'></i>
           </span>
       </span>
 
       <?php if (true == $bulkblock->show_button): ?>
 
-        <a class="dashboard-button" href="<?php echo $bulkblock->link ?>"><?php _e('Go to Bulk Processing', 'shortpixel-image-optimiser'); ?><i class='shortpixel-icon arrow-right'></i></a>
+        <a class="dashboard-button" href="<?php echo esc_url($bulkblock->link) ?>"><?php _e('Go to Bulk Processing', 'shortpixel-image-optimiser'); ?><i class='shortpixel-icon arrow-right'></i></a>
      <?php else : ?>
         <a class='dashboard-button not-visible'>&nbsp;</a>
      <?php endif; ?>
@@ -140,7 +140,7 @@ $bulkblock = $dashboard->bulkblock;
      <div class='panel third-panel dashboard-webp'>
 
        <i class='shortpixel-icon photo'></i>
-       <h4><?php _e('WebP/AVIF', 'shortpixel-image-optimizer'); ?></h4>
+       <h4><?php _e('WebP/AVIF', 'shortpixel-image-optimiser'); ?></h4>
 
         <span class='status-wrapper'><i class='shortpixel-icon status-icon ok'></i><span class='status-line'></span></span>
 
@@ -161,14 +161,14 @@ $bulkblock = $dashboard->bulkblock;
         <input type="checkbox" id="toggle-content" style="display: none;">
         <closed-apikey-dropdown>
             <name>
-                <?php esc_html_e('API Key & Account Information ', 'shortpixel-image-optimiser'); ?>
+                <?php esc_html_e('API Key & Account Information', 'shortpixel-image-optimiser'); ?>
             </name>
             <info>
                 <?php if ($view->key->is_constant_key && !$view->key->hide_api_key ) {
                     esc_html_e('Key defined in wp-config.php.', 'shortpixel-image-optimiser');
                 } ?>
                 <span class="shortpixel-key-valid" <?php echo $view->key->is_verifiedkey ? '' : 'style="display:none;"' ?>>
-                <?php esc_html_e('Yay! Your API Key is Valid ', 'shortpixel-image-optimiser'); ?><i class="shortpixel-icon ok"></i>
+                <?php esc_html_e('Your API key is valid.', 'shortpixel-image-optimiser'); ?><i class="shortpixel-icon ok"></i>
             </span>
             </info>
 	    <?php if ( !$view->key->hide_api_key ) { ?>

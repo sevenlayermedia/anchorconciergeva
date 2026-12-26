@@ -4,14 +4,28 @@ Donate Link: https://www.sigmaplugin.com/donation
 Tags: clean, database, optimize, performance, postmeta
 Requires at least: 5.0.0
 Requires PHP: 7.0
-Tested up to: 6.9
-Stable tag: 4.0.6
+Tested up to: 7.2
+Stable tag: 4.3.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
 Clean database by deleting orphaned data such as 'revisions', 'expired transients', optimize database and more...
 
 == Description ==
+
+<pre>+-------------------------------------------------------+
+| 🔥 <strong>Coming soon! Manage and clean up multiple</strong>        &#9;|
+| <strong>WordPress sites with WPVitals</strong> 🔥                    &#9;|
+|                                                       |
+| <a href="https://wpvitals.app/">WPVitals</a> brings the sites where you use Advanced      |
+| Database Cleaner into one dashboard. Choose a site    |
+| and clean up its database without opening a           |
+| separate WordPress admin for each one.                |
+|                                                       |
+| 🚀 We’re aiming to launch soon!                     &#9;|
+| <strong><a href="https://wpvitals.app/">Sign up for a launch-day email</a></strong> to hear when           |
+| WPVitals goes live.                                   |
++-------------------------------------------------------+</pre>
 
 Advanced Database Cleaner is a complete WordPress optimization plugin that helps you clean up database clutter and optimize database performance by removing unused data such as old revisions, auto drafts, spam comments, expired transients, unused post meta, duplicated post meta, unused user meta, etc. 
 
@@ -65,9 +79,11 @@ With the ✨[**Premium version**](https://sigmaplugin.com/downloads/wordpress-ad
 #### ✅ Tables
 * Display the list of database tables with information such as number of rows, table size, engine, etc.
 * Sort tables by any column such as table name or table size
+* Display table contents along with their column structure, indexes, status, and more
 * Detect and filter tables with invalid prefixes (tables that do not belong to the current WordPress installation), this can be enabled or disabled from the settings page
 * Optimize database tables (the plugin notifies you when tables require optimization)
 * Repair corrupted or damaged database tables (the plugin notifies you when tables are corrupted)
+* Convert tables to InnoDB for better performance
 * Empty rows of database tables
 * Clean and delete database tables
 
@@ -94,6 +110,13 @@ With the ✨[**Premium version**](https://sigmaplugin.com/downloads/wordpress-ad
 * Detect duplicated post meta (same meta key/value for the same post ID)
 * Clean and delete post meta
 
+#### ✅ Post types
+* Display post types with information such as name, post count, visibility (public or non-public), etc.
+* Sort post types by columns such as name, post count, visibility, etc.
+* View posts corresponding to each post type, along with their details
+* Detect unused or orphaned post types
+* Clean orphaned post types
+
 #### ✅ User Meta
 * Display the user meta list with information such as meta key, value, size, associated user ID, etc.
 * Sort user meta by any column such as meta key, meta size, or user ID
@@ -110,6 +133,11 @@ With the ✨[**Premium version**](https://sigmaplugin.com/downloads/wordpress-ad
 * Detect large transients that may slow down your website
 * Clean and delete transients
 * Set transient autoload to yes/no
+
+#### ✅ WooCommerce
+* Clean orphaned product variations
+* Clean orphaned customer analytics
+* Clean expired customer sessions
 
 #### ✅ Other Tools
 * Display current database size
@@ -187,6 +215,12 @@ Unlock the full power of database cleanup and optimization with Advanced Databas
 * Display which site each item belongs to
 * Run automation tasks across the entire network
 
+#### 🛒 WOptimize – The Cleaner & Optimizer for WooCommerce
+
+If you run a WooCommerce store and want to go further, try our dedicated plugin [**WOptimize**](https://sigmaplugin.com/downloads/woptimize/?utm_source=wprepo&utm_medium=readme&utm_campaign=wordpress&utm_content=woptimize_landing_page) - the ultimate solution to clean and speed up your WooCommerce store.
+
+Learn more: [https://sigmaplugin.com/downloads/woptimize](https://sigmaplugin.com/downloads/woptimize/?utm_source=wprepo&utm_medium=readme&utm_campaign=wordpress&utm_content=woptimize_landing_page)
+
 == Installation ==
 
 This section describes how to install the plugin. In general, there are 3 ways to install this plugin like any other WordPress plugin.
@@ -222,7 +256,7 @@ This section describes how to install the plugin. In general, there are 3 ways t
 
 = Where is the plugin menu? =
 
-* The plugin can be accessed via "Dashboard" » "WP DB Cleaner" or "Dashboard" » "Tools" » "WP DB Cleaner" (depending on your settings).
+* The plugin can be accessed via "Dashboard" » "DB Cleaner" or "Dashboard" » "Tools" » "DB Cleaner" (depending on your settings).
 
 == Screenshots ==
 
@@ -249,6 +283,107 @@ This section describes how to install the plugin. In general, there are 3 ways t
 21. Settings page
 
 == Changelog ==
+
+<pre>+-------------------------------------------------------+
+| 🔥 <strong>Coming soon! Manage and clean up multiple</strong>        &#9;|
+| <strong>WordPress sites with WPVitals</strong> 🔥                    &#9;|
+|                                                       |
+| <a href="https://wpvitals.app/">WPVitals</a> brings the sites where you use Advanced      |
+| Database Cleaner into one dashboard. Choose a site    |
+| and clean up its database without opening a           |
+| separate WordPress admin for each one.                |
+|                                                       |
+| 🚀 We’re aiming to launch soon!                     &#9;|
+| <strong><a href="https://wpvitals.app/">Sign up for a launch-day email</a></strong> to hear when           |
+| WPVitals goes live.                                   |
++-------------------------------------------------------+</pre>
+
+= 4.3.2 – 10/12/2026 =
+- Security: Enhance the plugin’s security on WordPress multisite.
+- Fix: Resolved an OAuth error when connecting ChatGPT to the ADBC MCP server.
+- Fix: Prevented distinct post meta values from being deleted as duplicates when they share the same checksum.
+- Fix: Corrected the "Keep last" setting for Action Scheduler logs on multisite.
+- Fix: Fixed sorting errors in duplicate metadata and Action Scheduler cleanup previews.
+- Fix: Prevented failed cleanup counts from hiding other counts or appearing as zero in previews.
+- Tweak: Improved performance when counting, previewing, and cleaning duplicated post meta, unused metadata, and oEmbed caches.
+- Tweak: Improved loading, filtering, and counting in the "Post Meta" tab, including automatic batch counting for large values.
+- Tweak: Added new WordPress-related items for improved identification, including items introduced in WordPress 7.2.
+- Compatibility: Tested with WordPress 7.2.
+
+= 4.3.1 – 23/11/2026 =
+- Fix: Prevented fatal errors when another plugin uses a different version of an MCP dependency.
+- Fix: Gave the ADBC MCP server its own OAuth discovery URLs so AI clients reach the correct consent page when another MCP server is active.
+
+= 4.3.0 – 22/11/2026 =
+- New: Added abilities support, allowing compatible tools and integrations to discover and use the plugin's capabilities.
+- New: Added MCP support, enabling compatible AI assistants to interact with the plugin's features.
+- New: Added CLI support, allowing plugin operations to be run from the terminal for scripting and automation.
+- New: Added a button to the "Options" tab to automatically fix autoload size, making it easier without requiring technical knowledge.
+- New: Added a "Database Operations Log" tab to record all plugin actions that modify the database.
+- New: Added a button to clear add-on activity logs.
+- Fix: [Premium + Pro-Lifetime] Resolved a database error after deleting post meta on multisite networks with mixed table collations.
+- Fix: [Premium + Pro-Lifetime] Fixed a false failure notice in Database Analytics when the day's data had already been saved.
+- Tweak: Increased the maximum database batch size to 10,000,000 rows, allowing more rows to be processed per batch.
+- Tweak: Standardized route names using the consistent /module/route structure, making routes clearer and more predictable for integrations.
+
+= 4.2.0 – 13/07/2026 =
+- New: 3 WooCommerce cleanup tools: Orphaned product variations, orphaned customer analytics, and expired customer sessions
+- New: Users can now assign items (belongs-to data) to themes/plugins that are not installed
+- Fix: Prevent concurrency issues when creating "adbc_uploads_F..." folder by using a locking mechanism
+- Fix: 502 Bad Gateway error at the end of a scan triggered by unlink()
+- Fix: REST permission errors returning HTTP 500 instead of 403 for unauthenticated requests
+- Fix: Don't display normal warnings when a critical warning exists
+- Tweak: [Premium] New relations added to the Remote Scan database
+- Tweak: Set "Keep last" to 30 days by default for completed actions in Action Scheduler to comply with the standard
+- Tweak: Remember the "Items per page" value even after refreshing the page
+- Tweak: The plugin menu is now called "DB Cleaner" instead of "WP DB Cleaner"
+- Tweak: Refactored several parts of the codebase for better performance and maintainability
+- **Info**: We created [**WOptimize**](https://sigmaplugin.com/downloads/woptimize/?utm_source=wprepo&utm_medium=readme&utm_campaign=wordpress&utm_content=woptimize_landing_page), a new plugin for cleaning WooCommerce stores. Use coupon code **WOPT30** to get 30% off now.
+
+= 4.1.1 – 05/05/2026 =
+- Security: [Premium + Pro-Lifetime] Patched a security vulnerability in the EDD SDK package
+- Fix: Resolved an issue where the "No route was found matching the URL" error occurred when the default REST API URL was modified
+- Fix: Fixed ReflectionFunction::__construct() error requiring a Closure or string as the first argument
+- Fix: Corrected "Invalid setting key" error when hiding the post types menu item
+- Fix: [Premium + Pro-Lifetime] Addressed undefined array key DOCUMENT_ROOT on sites running WP-Cron via system cron and WP-CLI in the Easy Digital Downloads (EDD) SDK package
+- Tweak: Refactored several parts of the codebase to improve performance and maintainability
+
+= 4.1.0 – 08/04/2026 =
+- New: Added "Post Types" cleanup module
+- New: In the General Cleanup tab, added a toggle for each item: Auto Count or Manual Count
+- New: Added an action to convert table engines to InnoDB
+- New: Added quick actions per row (available on the right side) for faster processing
+- New: Added the ability to view table data, including rows content, column structure, indexes, and more
+- Fix: Resolved an issue where RecursiveIteratorIterator could trigger excessive server load in certain environments
+- Fix: Corrected the refresh icon behavior in the Addons Activity module to ensure consistent updates
+- Fix: Fixed an issue where multiple folders were unintentionally created when deleting plugin settings
+- Fix: Resolved a multisite issue where update notifications were displayed even when the latest version was already installed
+- Fix: Fixed a “_load_textdomain_just_in_time was called incorrectly” warning caused by premature calls to wp_get_schedules() before the init hook
+- Fix: Prevented scan crash caused by natsort() receiving a boolean instead of an array
+- Fix: Adjust display properties for img/svg in WP admin menu to prevent layout shifts
+- Tweak: Each table now displays the percentage of total database size it occupies, providing a clearer view of database distribution
+- Tweak: Added an action to refresh table statistics and information
+- Tweak: Prevent actions (such as delete) on WordPress core items by default (can be disabled in settings)
+- Tweak: Add file path for cron jobs actions
+- Tweak: Added direct links in notifications to help users quickly access logs or settings
+- Tweak: Reduced (or eliminated) unnecessary frontend and backend requests/queries, executing them only when needed
+- Tweak: Added a setting to bypass the confirmation modal for actions such as delete
+- Tweak: In the settings page, invalid values are now handled locally with error messages, without sending REST requests
+- Tweak: Refactored several parts of the codebase for better performance and maintainability
+
+= 4.0.7 – 07/03/2026 =
+- New: Added support for both SQL and native deletion methods in the Options, Transients, Postmeta, and Usermeta modules
+- New: [Pro-Lifetime] Implemented a scan credits system in the new Pro plugin version
+- Fix: Resolved conflict issues when different plugin versions are activated at the same time
+- Fix: General Cleanup data now refreshes correctly when clicking the eye icon after changing the "Keep last" value
+- Fix: Resolved "Invalid setting key" error when saving settings (Nginx edge case)
+- Fix: Fixed issue where the plugin menu could disappear in some cases when version conflicts occur
+- Tweak: [Pro-Lifetime] Implement data migration between the new Pro version and the old Pro version
+- Tweak: Added links to notification popups for easier navigation
+- Tweak: Added Remote Scan balance to the top bar of the plugin interface
+- Tweak: Improved license activation/deactivation handling by refreshing balances and preventing unauthorized actions
+- Tweak: Added several known usermeta and postmeta entries to the internal dictionaries
+- Tweak: General code improvements and CSS enhancements
 
 = 4.0.6 – 28/01/2026 =
 - Fix: Some SQL queries did not run when database tables had different collations in Multisite setups.

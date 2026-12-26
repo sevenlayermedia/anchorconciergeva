@@ -7,8 +7,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <div class="wrap shortpixel-other-media">
     <h2>
-        <?php esc_html_e($view->title);?>
+        <?php echo esc_html($view->title);?>
     </h2>
+
+    <?php \wpSPIO()->renderPromoBanner(); ?>
 
     <div class='toolbar'>
 
@@ -29,8 +31,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
             </form>
       </div>
-  </div>
 <?php endif;  ?>
+  </div> <!-- / toolbar: closed on every tab, also when the search box is not shown -->
 
   <div class='pagination tablenav'>
 

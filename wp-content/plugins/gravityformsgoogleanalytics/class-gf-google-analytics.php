@@ -478,6 +478,7 @@ class GF_Google_Analytics extends GFFeedAddOn {
 					'ga_required'         => wp_strip_all_tags( __( 'You must select a Google Analytics account', 'gravityformsgoogleanalytics' ) ),
 					'gtm_required'        => wp_strip_all_tags( __( 'You must select a Tag Manager Account', 'gravityformsgoogleanalytics' ) ),
 					'spinner'             => GFCommon::get_base_url() . '/images/spinner.svg',
+					'mode_required'       => wp_strip_all_tags( __( 'Please select a connection type to continue.', 'gravityformsgoogleanalytics' ) ),
 				),
 				'in_footer' => true,
 				'enqueue'   => array(
@@ -1427,6 +1428,16 @@ class GF_Google_Analytics extends GFFeedAddOn {
 			'gtm_container_id' => sanitize_text_field( rgpost( 'gtm_container' ) ),
 			'gtm_workspace_id' => sanitize_text_field( rgpost( 'gtm_workspace_id' ) ),
 		);
+
+		if ( rgpost( 'ga' ) !== '' ) {
+			$options['ga'] = sanitize_text_field( rgpost( 'ga' ) );
+		}
+		if ( rgpost( 'install_gtm' ) !== '' ) {
+			$options['install_gtm'] = sanitize_text_field( rgpost( 'install_gtm' ) );
+		}
+		if( rgpost( 'ua_tracker' ) !== '' ) {
+			$options['ua_tracker'] = sanitize_text_field( rgpost( 'ua_tracker' ) );
+		}
 
 		return $options;
 	}

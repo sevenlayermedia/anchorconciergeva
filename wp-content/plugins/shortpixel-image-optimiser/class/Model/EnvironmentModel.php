@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 namespace ShortPixel\Model;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,47 +15,55 @@ use ShortPixel\ShortPixelLogger\ShortPixelLogger as Log;
 class EnvironmentModel extends \ShortPixel\Model
 {
     // Server and PHP
-    public $is_nginx;
-    public $is_apache;
-    public $is_gd_installed;
-    public $is_imagick_installed;
-    public $is_curl_installed;
-    private $disabled_functions = array();
+    public bool $is_nginx;
+    public bool $is_apache;
+    public bool $is_gd_installed;
+    public bool $is_imagick_installed;
+    public bool $is_curl_installed;
+    private array $disabled_functions = [];
 
     // MultiSite
-    public $is_multisite;
-    public $is_mainsite;
+    public bool $is_multisite;
+    public bool $is_mainsite;
+    /** @var bool True when the request runs in the network admin area (false during AJAX requests). */
+    public $is_network_admin;
 
     // Integrations
-    public $has_nextgen;
+    public bool $has_nextgen;
 
     // WordPress
-    public $is_front = false;
-    public $is_admin = false;
-    public $is_ajaxcall = false;
-		public $is_jsoncall = false;
-		public $is_croncall = false;
+    public bool $is_front = false;
+    public bool $is_admin = false;
+    public bool $is_ajaxcall = false;
+		public bool $is_jsoncall = false;
+		public bool $is_croncall = false;
 
-    private $screen_is_set = false;
-    public $is_screen_to_use = false; // where shortpixel optimizer loads
-    public $is_our_screen = false; // where shortpixel hooks in more complicated functions.
-		public $is_gutenberg_editor = false;
-    public $is_classic_editor = false; 
-    public $is_bulk_page = false; // ShortPixel bulk screen.
-    public $screen_id = false;
+    private bool $screen_is_set = false;
+    public bool $is_screen_to_use = false; // where shortpixel optimizer loads
+    public bool $is_our_screen = false; // where shortpixel hooks in more complicated functions.
+		public bool $is_gutenberg_editor = false;
+    public bool $is_classic_editor = false;
+    public bool $is_bulk_page = false; // ShortPixel bulk screen.
+    
+    public ?string $screen_id = null;
 
     // Debug flag
-    public $is_debug = false;
+    public bool $is_debug = false;
 		// Is the plugin configured to automatically optimize on upload hook?
-    public $is_autoprocess = false;
+    public bool  $is_autoprocess = false;
 
     protected static $instance;
 
-    public $executionLimit;
-    public $executionStart;
-    public $memoryLimit;
+    public int $executionLimit;
+    public int $executionStart;
+    public int $memoryLimit;
 
 
+  /**
+   * Populates the environment fields immediately and defers a couple of
+   * checks that aren't available at construct time (plugin integrations and
+   * the current admin screen) to their respective WordPress hooks.
+   */
   public function __construct()
   {
      $this->setServer();
@@ -63,6 +72,11 @@ class EnvironmentModel extends \ShortPixel\Model
      add_action('current_screen', array($this, 'setScreen') );  // Not set on construct
   }
 
+  /**
+   * Returns the singleton instance, creating it on first access.
+   *
+   * @return EnvironmentModel
+   */
   public static function getInstance()
   {
     if (is_null(self::$instance))
@@ -95,9 +109,14 @@ class EnvironmentModel extends \ShortPixel\Model
     return false;
   }
 
+	/**
+	 * Checks whether the running PHP version is at least the supplied version.
+	 *
+	 * @param string $needed Minimum required PHP version, e.g. "7.4".
+	 * @return bool True if PHP_VERSION >= $needed.
+	 */
 	public function checkPHPVersion($needed)
 	{
-
 		 if (version_compare(PHP_VERSION, $needed) >= 0 )
 		 {
 			 return true;
@@ -131,6 +150,9 @@ class EnvironmentModel extends \ShortPixel\Model
         'soliquy' => ['lite' => 'soliloquy-lite/soliloquy-lite.php',
                       'pro' => 'soliloquy/soliloquy.php',
                   ],
+        'emr' => ['lite' => 'enable-media-replace/enable-media-replace.php',
+                  'pro' => 'enable-media-replace-pro/enable-media-replace-pro.php',
+                 ],
 
      ];
 
@@ -163,14 +185,32 @@ class EnvironmentModel extends \ShortPixel\Model
      return false;
 	}
 
-  //https://www.php.net/manual/en/function.sys-getloadavg.php
+  /**
+   * Reads the 1/5/15-minute system load averages from PHP's sys_getloadavg().
+   *
+   * Note: the method currently discards the return value — it exists as an
+   * environment probe placeholder and returns null.
+   *
+   * @see https://www.php.net/manual/en/function.sys-getloadavg.php
+   *
+   * @return void
+   */
   public function getSystemLoad()
   {
       $load = sys_getloadavg();
-
   }
 
-  /* https://github.com/WordPress/WordPress/blob/master/wp-includes/class-wp-image-editor-imagick.php */
+  /**
+   * Determines whether WordPress's active image editor is Imagick.
+   *
+   * Uses wp_get_image_editor() with a bundled test image so the check reflects
+   * WP's own decision (which considers extension availability, MIME support,
+   * and any filter overrides) rather than a bare extension_loaded('imagick').
+   *
+   * @see https://github.com/WordPress/WordPress/blob/master/wp-includes/class-wp-image-editor-imagick.php
+   *
+   * @return bool True if the active editor class is WP_Image_Editor_Imagick.
+   */
   public function hasImagick()
   {
     $editor = wp_get_image_editor(\wpSPIO()->plugin_path('res/img/test.jpg'));
@@ -182,6 +222,11 @@ class EnvironmentModel extends \ShortPixel\Model
       return false;
   }
 
+	/**
+	 * Reports whether an offload integration (e.g. WP Offload Media) is active.
+	 *
+	 * @return bool True when the Offloader has resolved to a known offload name.
+	 */
 	public function hasOffload()
 	{
 			$off = \ShortPixel\External\Offload\Offloader::getInstance();
@@ -192,6 +237,19 @@ class EnvironmentModel extends \ShortPixel\Model
 				return true;
 	}
 
+  /* Return https or http via filter to use for remote requests / download requests. 
+  * @return string 
+  */
+  public function getRequestProtocol() : string
+  {
+      return apply_filters('shortpixel/env/httpProto', 'https'); 
+  }
+
+  /**
+   * Returns the identifier of the active offload plugin, if any.
+   *
+   * @return string|null Offload plugin name, or null when no offload is active.
+   */
   public function getOffloadName()
   {
     $off = \ShortPixel\External\Offload\Offloader::getInstance();
@@ -199,6 +257,16 @@ class EnvironmentModel extends \ShortPixel\Model
     return $name;
   }
 
+  /**
+   * Decides whether the plugin should use its "virtual/heavy" filesystem
+   * features (which download remote files locally for CPU-intensive operations).
+   *
+   * Defaults to false when an offload plugin is active (to avoid ping-ponging
+   * files back and forth) and true otherwise. Filterable through the
+   * "shortpixel/file/virtual/heavy_features" filter.
+   *
+   * @return bool
+   */
   public function useVirtualHeavyFunctions()
   {
       $bool = ($this->hasOffload()) ? false : true; // If has WP Offload, by default don't use.
@@ -207,12 +275,20 @@ class EnvironmentModel extends \ShortPixel\Model
       return $bool;
   }
 
+  /**
+   * Populates all server-level environment fields: web-server type (nginx/apache),
+   * GD / Imagick / cURL availability, and the server's memory and execution
+   * time limits (converted from PHP shorthand strings into integer
+   * bytes/seconds).
+   *
+   * @return void
+   */
   private function setServer()
   {
     $this->is_nginx = ! empty($_SERVER["SERVER_SOFTWARE"]) && strpos(strtolower(wp_unslash($_SERVER["SERVER_SOFTWARE"])), 'nginx') !== false ? true : false;
     $this->is_apache = ! empty($_SERVER["SERVER_SOFTWARE"]) && strpos(strtolower(wp_unslash($_SERVER["SERVER_SOFTWARE"])), 'apache') !== false ? true : false;
     $this->is_gd_installed = function_exists('imagecreatefrompng') && function_exists('imagejpeg');
-    $this->is_imagick_installed = (extension_loaded('imagick')) ? true : false; 
+    $this->is_imagick_installed = (extension_loaded('imagick')) ? true : false;
 
     $this->is_curl_installed = function_exists('curl_init');
 
@@ -224,15 +300,24 @@ class EnvironmentModel extends \ShortPixel\Model
   }
 
 
+  /**
+   * Populates WordPress-related environment fields: multisite / main-site
+   * state, front vs. back context, AJAX / JSON / cron request flags, the
+   * debug toggle, and the auto-optimize-on-upload setting.
+   *
+   * @return void
+   */
   private function setWordPress()
   {
     $this->is_multisite = (function_exists("is_multisite") && is_multisite()) ? true : false;
     $this->is_mainsite = (function_exists('is_main_site') && true === is_main_site()) ? true : false;
+    $this->is_network_admin = (function_exists('is_network_admin') && true === is_network_admin()) ? true : false; 
 
     $this->determineFrontBack();
 
     $this->is_ajaxcall = wp_doing_ajax();
 		$this->is_jsoncall = wp_is_json_request();
+    
 		$this->is_croncall = wp_doing_cron();
 
     $this->is_debug = Log::debugIsActive();
@@ -240,11 +325,27 @@ class EnvironmentModel extends \ShortPixel\Model
     if (\wpSPIO()->settings()->autoMediaLibrary == 1)
       $this->is_autoprocess = true;
 
-    
+
 
   }
 
-  // check if this request is front or back.
+  public function isRestRequest()
+  {
+
+    if (function_exists('wp_is_serving_rest_request')) // WP 6.5+
+    {
+        return wp_is_serving_rest_request();
+    }
+    return defined('REST_REQUEST') && REST_REQUEST;
+
+  }
+
+  /**
+   * Classifies the current request as either admin/AJAX or front-end and
+   * sets $this->is_admin / $this->is_front accordingly.
+   *
+   * @return void
+   */
   protected function determineFrontBack()
   {
     if ( is_admin() || wp_doing_ajax() )
@@ -254,6 +355,21 @@ class EnvironmentModel extends \ShortPixel\Model
 
   }
 
+  /**
+   * Records which admin screen the current request is on and decides whether
+   * the plugin should hook its UI into that screen.
+   *
+   * The "use screens" list is a merge of WordPress core screens (upload,
+   * attachment, post/page editors) with the plugin's own admin pages
+   * (settings, bulk), extended via the "shortpixel/init/optimize_on_screens"
+   * filter. Also detects Gutenberg, the classic editor and the bulk screen so
+   * downstream code can branch on them.
+   *
+   * @param \WP_Screen $screen The current screen object supplied by the
+   *                           current_screen action.
+   * @return void|false Returns false if the plugin's admin pages have not
+   *                    yet been registered (e.g. during activation).
+   */
   public function setScreen($screen)
   {
     // WordPress pages where we'll be active on.
@@ -290,42 +406,58 @@ class EnvironmentModel extends \ShortPixel\Model
     {
         return false;
     }
+    $screen_id = $screen->id; //(property_exists($screen, 'in_admin') && 'network' === $screen->in_admin) ? str_replace('-network', '',$screen->id) : $screen->id;
 
 
-    if ( in_array($screen->id, $pages))
+
+    if ( in_array($screen_id, $pages))
     {
        $this->is_screen_to_use = true;
-       if (in_array($screen->id, $admin_pages))
+       if (in_array($screen_id, $admin_pages))
        {
        $this->is_our_screen = true;
        }
 			 // Strpos instead of full screen id, because the first page (media_page) is not reliable and can change.
-       if ( strpos($screen->id, 'wp-short-pixel-bulk') !== false)
+       if ( strpos($screen_id, 'wp-short-pixel-bulk') !== false)
         $this->is_bulk_page = true;
     }
 		elseif (is_object($screen) && method_exists( $screen, 'is_block_editor' ) && $screen->is_block_editor() ) {
 			  $this->is_screen_to_use = true;
 				$this->is_gutenberg_editor = true;
 	  }
-    // If settings / classic editor is by default, this get is not included, so test-override for now to always load on post, see if other page editor have issues with this. 
-    // If no issues, at some point this statements should be done uh better. 
-    elseif (isset($_GET['classic-editor']) || 'post' === $screen->id)
+    // If settings / classic editor is by default, this get is not included, so test-override for now to always load on post, see if other page editor have issues with this.
+    // If no issues, at some point this statements should be done uh better.
+    elseif (isset($_GET['classic-editor']) || 'post' === $screen_id)
     {
       $this->is_screen_to_use = true;
       $this->is_classic_editor = true;
-      
+
     }
-    
+
     $this->screen_is_set = true;
   }
 
+  /**
+   * Late-binds third-party integration detection (currently NextGen Gallery)
+   * that is not available at construct time.
+   *
+   * Fired on the plugins_loaded action.
+   *
+   * @return void
+   */
   public function setIntegrations()
   {
     $ng = \ShortPixel\NextGenController::getInstance();
     $this->has_nextgen = $ng->has_nextgen();
   }
 
-  //set default move as "list". only set once, it won't try to set the default mode again.
+  /**
+   * Switches the current user's Media Library view mode to "list" the first
+   * time this runs for that user, then persists the preference so subsequent
+   * invocations are a no-op.
+   *
+   * @return void
+   */
   public function setDefaultViewModeList()
   {
       $settings = \wpSPIO()->settings();
@@ -342,6 +474,14 @@ class EnvironmentModel extends \ShortPixel\Model
 
   }
 
+  /**
+   * Returns the plugin's slug relative to the WordPress plugins directory —
+   * i.e. the "folder/file.php" value expected by is_plugin_active() and
+   * similar WordPress APIs.
+   *
+   * @return string Plugin slug, e.g. "shortpixel-image-optimiser/wp-shortpixel.php".
+   *                Empty string when the plugin directory has no parent directory.
+   */
   public function getRelativePluginSlug()
   {
       $dir = SHORTPIXEL_PLUGIN_DIR;
@@ -351,11 +491,24 @@ class EnvironmentModel extends \ShortPixel\Model
 
       $plugins_dir = $fs->getDirectory($dir)->getParent();
 
-      $slug = str_replace($plugins_dir->getPath(), '', $file);
+      $slug = ''; 
+      if ($plugins_dir !== false)
+      {
+        $slug = str_replace($plugins_dir->getPath(), '', $file);
+      }
 
       return $slug;
   }
 
+  /**
+   * Returns whether generated WebP files should use the double-extension form
+   * ("image.jpg.webp") rather than replacing the extension ("image.webp").
+   *
+   * Controlled by the SHORTPIXEL_USE_DOUBLE_WEBP_EXTENSION constant, defined
+   * in wp-config.php or wp-shortpixel.php.
+   *
+   * @return bool
+   */
   public function useDoubleWebpExtension()
   {
       if (defined('SHORTPIXEL_USE_DOUBLE_WEBP_EXTENSION') && SHORTPIXEL_USE_DOUBLE_WEBP_EXTENSION)
@@ -364,6 +517,14 @@ class EnvironmentModel extends \ShortPixel\Model
       return false;
   }
 
+  /**
+   * Returns whether generated AVIF files should use the double-extension form
+   * ("image.jpg.avif") rather than replacing the extension ("image.avif").
+   *
+   * Controlled by the SHORTPIXEL_USE_DOUBLE_AVIF_EXTENSION constant.
+   *
+   * @return bool
+   */
 	public function useDoubleAvifExtension()
   {
       if (defined('SHORTPIXEL_USE_DOUBLE_AVIF_EXTENSION') && SHORTPIXEL_USE_DOUBLE_AVIF_EXTENSION)
@@ -372,6 +533,13 @@ class EnvironmentModel extends \ShortPixel\Model
       return false;
   }
 
+	/**
+	 * Returns whether "trusted" mode is enabled via the SHORTPIXEL_TRUSTED_MODE
+	 * constant. When enabled, certain safety checks and confirmation prompts
+	 * are skipped, intended for developer or CLI workflows.
+	 *
+	 * @return bool
+	 */
 	public function useTrustedMode()
 	{
 		 if (defined('SHORTPIXEL_TRUSTED_MODE') && true === SHORTPIXEL_TRUSTED_MODE)
@@ -382,7 +550,22 @@ class EnvironmentModel extends \ShortPixel\Model
 	}
 
 
-   // function to limit runtimes in seconds..
+   /**
+    * Reports whether the current process has crossed its execution-time
+    * budget so the queue processor knows it should stop and reschedule.
+    *
+    * The threshold is a percentage of max_execution_time (default 90 %,
+    * filterable through "spio/process/max_execution"). A non-positive limit
+    * means "no limit" and always returns false.
+    *
+    * @param array $args {
+    *     Optional overrides.
+    *
+    *     @type int $limit Total time budget in seconds. Defaults to the
+    *                      environment's captured executionLimit.
+    * }
+    * @return bool True when elapsed time is over the threshold.
+    */
    public function IsOverTimeLimit($args = array())
       {
           $defaults = array(
@@ -397,7 +580,7 @@ class EnvironmentModel extends \ShortPixel\Model
           if ($limit <= 0)
             return false;
 
-          $elapsed = time() - $start;
+          $elapsed = time() - $start; // Seconds elapsed since start of the process.
 
           if ($elapsed <= 0)
           {
@@ -416,6 +599,17 @@ class EnvironmentModel extends \ShortPixel\Model
           return false;
       }
 
+      /**
+       * Reports whether the current process is over its memory budget.
+       *
+       * Compares memory_get_usage() against a percentage of PHP's memory_limit
+       * (default 90 %, filterable through "spio/process/max_memory"). A -1
+       * memory limit (unlimited) always returns false.
+       *
+       * @param int $runCount Iteration counter, used only for diagnostic
+       *                      logging when the threshold is crossed.
+       * @return bool True when memory usage is over the threshold.
+       */
       public function IsOverMemoryLimit($runCount)
       {
           $memory_limit = $this->memoryLimit;
@@ -441,6 +635,16 @@ class EnvironmentModel extends \ShortPixel\Model
 
       }
 
+      /**
+       * Converts a PHP shorthand size string (e.g. "128M", "1G") into an
+       * integer number of bytes.
+       *
+       * Returns -1 when the input represents "unlimited" (a negative value,
+       * as used by PHP's memory_limit ini directive to disable the cap).
+       *
+       * @param string $s Shorthand size string.
+       * @return int Size in bytes, or -1 for unlimited.
+       */
       private function unitToInt($s)
       {
         if ((int) $s < 0)
@@ -449,7 +653,11 @@ class EnvironmentModel extends \ShortPixel\Model
         }
 
         return (int)preg_replace_callback('/(\-?\d+)(.?)/', function ($m) {
-            return $m[1] * pow(1024, strpos('BKMG', $m[2]));
+            // Empty unit (plain bytes) short-circuits: strpos() with an empty
+            // needle warns on PHP 7.4. A false result (unknown unit) coerces
+            // to 0 — same multiplier as bytes — matching previous behaviour.
+            $exponent = ('' === $m[2]) ? 0 : (int) strpos('BKMG', $m[2]);
+            return $m[1] * pow(1024, $exponent);
         }, strtoupper($s));
       }
 

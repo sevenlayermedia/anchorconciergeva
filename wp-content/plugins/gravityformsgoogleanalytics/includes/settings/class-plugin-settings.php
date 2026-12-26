@@ -379,6 +379,52 @@ class Plugin_Settings {
 					),
 				),
 				array(
+					'type'          => 'radio',
+					'name'          => 'ga',
+					'horizontal'    => false,
+					'label'         => esc_html__( 'Google Analytics Script', 'gravityformsgoogleanalytics' ),
+					'default_value' => 'off',
+					'choices'       => array(
+						array(
+							'name'    => 'ga_off',
+							'tooltip' => '<strong>' . esc_html__( 'Don\'t Output Google Analytics Script', 'gravityformsgoogleanalytics' ) . '</strong>' . esc_html__( 'Choose this option if you already have Google Analytics installed.', 'gravityformsgoogleanalytics' ),
+							'label'   => esc_html__( 'I already have Google Analytics installed.', 'gravityformsgoogleanalytics' ),
+							'value'   => 'off',
+						),
+						array(
+							'name'    => 'ga_on',
+							'tooltip' => '<strong>' . esc_html__( 'Output Google Analytics Script', 'gravityformsgoogleanalytics' ) . '</strong>' . esc_html__( 'Choose this option if you would like to have Google Analytics installed.', 'gravityformsgoogleanalytics' ),
+							'label'   => esc_html__( 'Output the Google Analytics Script.', 'gravityformsgoogleanalytics' ),
+							'value'   => 'on',
+						),
+					),
+					'dependency' => array(
+						'live' => true,
+						'fields' => array(
+							array(
+								'field'  => 'ga_connection_type',
+								'values' => array( 'ga' ),
+							),
+						),
+					),
+				),
+				array(
+					'name'    => 'ua_tracker',
+					'tooltip' => '<strong>' . esc_html__( 'UA Tracker Name', 'gravityformsgoogleanalytics' ) . '</strong>' . esc_html__( 'Enter the Tracker Name you would like to send events from if you are using a custom Tracker for Google Analytics', 'gravityformsgoogleanalytics' ),
+					'label'   => esc_html__( 'UA Tracker Name', 'gravityformsgoogleanalytics' ),
+					'type'    => 'text',
+					'class'   => 'small',
+					'dependency' => array(
+						'live' => true,
+						'fields' => array(
+							array(
+								'field'  => 'ga_connection_type',
+								'values' => array( 'ga' ),
+							),
+						),
+					),
+				),
+				array(
 					'name'        => 'gmp_api_secret',
 					'type'        => 'text',
 					'input_type'  => 'password',
@@ -434,6 +480,36 @@ class Plugin_Settings {
 					),
 					'dependency'  => array(
 						'live'   => true,
+						'fields' => array(
+							array(
+								'field'  => 'ga_connection_type',
+								'values' => array( 'gtm' ),
+							),
+						),
+					),
+				),
+				array(
+					'type'          => 'radio',
+					'name'          => 'install_gtm',
+					'horizontal'    => false,
+					'label'         => esc_html__( 'Google Tag Manager Script', 'gravityformsgoogleanalytics' ),
+					'default_value' => 'off',
+					'choices'       => array(
+						array(
+							'name'    => 'gtm_off',
+							'tooltip' => '<strong>' . esc_html__( 'Don\'t Output the Google Tag Manager Script', 'gravityformsgoogleanalytics' ) . '</strong>' . esc_html__( 'Choose this option if you already have Google Tag Manager installed.', 'gravityformsgoogleanalytics' ),
+							'label'   => esc_html__( 'I already have Google Tag Manager installed.', 'gravityformsgoogleanalytics' ),
+							'value'   => 'off',
+						),
+						array(
+							'name'    => 'gtm_on',
+							'tooltip' => '<strong>' . esc_html__( 'Output Google Tag Manager Script', 'gravityformsgoogleanalytics' ) . '</strong>' . esc_html__( 'Choose this option if you would like to have Google Tag Manager installed.', 'gravityformsgoogleanalytics' ),
+							'label'   => esc_html__( 'Output the Google Tag Manager Script.', 'gravityformsgoogleanalytics' ),
+							'value'   => 'on',
+						),
+					),
+					'dependency' => array(
+						'live' => true,
 						'fields' => array(
 							array(
 								'field'  => 'ga_connection_type',

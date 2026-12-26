@@ -455,7 +455,7 @@ class GF_Confirmation {
 			$count = (int) $count_exists_in_name[2][0] + 1;
 
 			// Remove existing count from title.
-			$confirmation['name'] = preg_replace( '/(\\(([0-9])*\\))$/mi', null, $confirmation['name'] );
+			$confirmation['name'] = preg_replace( '/(\\(([0-9])*\\))$/mi', '', $confirmation['name'] );
 
 		}
 
@@ -507,8 +507,11 @@ class GF_Confirmation {
 		foreach ( $confirmation as $key => $value ) {
 			$initial_values[ $key ] = $value;
 		}
-		$initial_values['page']                                  = rgar( $confirmation, 'pageId' );
-		$initial_values['type']                                  = rgar( $confirmation, 'type' ) ? rgar( $confirmation, 'type' ) : 'message';
+		// Only seed page/type for existing confirmations. For new ones, leave them unset so field defaults, filterable via gform_confirmation_settings_fields, apply.
+		if ( ! empty( $confirmation ) ) {
+			$initial_values['page']                                  = rgar( $confirmation, 'pageId' );
+			$initial_values['type']                                  = rgar( $confirmation, 'type' ) ? rgar( $confirmation, 'type' ) : 'message';
+		}
 		$initial_values['confirmation_conditional_logic']        = ! rgar( $confirmation, 'isDefault' );
 		$initial_values['confirmation_conditional_logic_object'] = htmlentities( json_encode( rgget( 'conditionalLogic', $confirmation ) ) );
 
@@ -1084,13 +1087,19 @@ class GFConfirmationTable extends WP_List_Table {
 	 */
 	public function column_name( $item ) {
 
-		$edit_url      = add_query_arg( array( 'cid' => $item['id'] ) );
-		$duplicate_url = add_query_arg( array( 'cid' => 0, 'duplicatedcid' => $item['id'] ) );
+		$edit_url        = add_query_arg( array( 'cid' => $item['id'] ) );
+		$duplicate_url   = add_query_arg( array( 'cid' => 0, 'duplicatedcid' => $item['id'] ) );
+		$confirm_message = esc_js(
+			__( 'WARNING: You are about to delete this confirmation.', 'gravityforms' ) .
+			' ' .
+			__( "'Cancel' to stop, 'OK' to delete.", 'gravityforms' )
+		);
+
 		$actions       = apply_filters(
 			'gform_confirmation_actions', array(
 				'edit'      => '<a href="' . esc_url( $edit_url ) . '">' . __( 'Edit', 'gravityforms' ) . '</a>',
 				'duplicate' => '<a href="' . esc_url( $duplicate_url ) . '">' . __( 'Duplicate', 'gravityforms' ) . '</a>',
-				'delete'    => '<a class="submitdelete" onclick="javascript: if(confirm(\'' . __( 'WARNING: You are about to delete this confirmation.', 'gravityforms' ) . __( "\'Cancel\' to stop, \'OK\' to delete.", 'gravityforms' ) . '\')){ DeleteConfirmation(\'' . esc_js( $item['id'] ) . '\'); }" onkeypress="javascript: if(confirm(\'' . __( 'WARNING: You are about to delete this confirmation.', 'gravityforms' ) . __( "\'Cancel\' to stop, \'OK\' to delete.", 'gravityforms' ) . '\')){ DeleteConfirmation(\'' . esc_js( $item['id'] ) . '\'); }" style="cursor:pointer;">' . __( 'Delete', 'gravityforms' ) . '</a>',
+				'delete'    => '<a class="submitdelete" onclick="javascript: if(confirm(\'' . $confirm_message . '\')){ DeleteConfirmation(\'' . esc_js( $item['id'] ) . '\'); }" onkeypress="javascript: if(confirm(\'' . $confirm_message . '\')){ DeleteConfirmation(\'' . esc_js( $item['id'] ) . '\'); }" style="cursor:pointer;">' . esc_html__( 'Delete', 'gravityforms' ) . '</a>',
 			)
 		);
 

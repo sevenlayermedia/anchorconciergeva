@@ -34,8 +34,50 @@
                 "class": "",
                 "id": ""
             },
-            "layout": "table",
+            "layout": "block",
             "sub_fields": [
+                {
+                    "key": "field_6b03aca35bd20",
+                    "label": "Eyebrow",
+                    "name": "heading_eyebrow",
+                    "aria-label": "",
+                    "type": "text",
+                    "instructions": "Optional text above the heading (2–5 words). Does not affect SEO heading hierarchy.",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "50",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "maxlength": "",
+                    "allow_in_bindings": 0,
+                    "placeholder": "",
+                    "prepend": "",
+                    "append": ""
+                },
+                {
+                    "key": "field_61060452c2a2e",
+                    "label": "Heading",
+                    "name": "heading_text",
+                    "aria-label": "",
+                    "type": "text",
+                    "instructions": "Main heading text. Use the Heading Tag field to control its HTML hierarchy (H1–H6).",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "50",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "maxlength": "",
+                    "allow_in_bindings": 1,
+                    "placeholder": "",
+                    "prepend": "",
+                    "append": ""
+                },
                 {
                     "key": "field_61060424c2a2d",
                     "label": "Heading Tag",
@@ -46,7 +88,7 @@
                     "required": 0,
                     "conditional_logic": 0,
                     "wrapper": {
-                        "width": "",
+                        "width": "33",
                         "class": "",
                         "id": ""
                     },
@@ -59,12 +101,15 @@
                         "H6": "H6"
                     },
                     "default_value": false,
-                    "allow_null": 1,
-                    "multiple": 0,
-                    "ui": 0,
                     "return_format": "value",
+                    "multiple": 0,
+                    "allow_null": 1,
+                    "allow_in_bindings": 1,
+                    "ui": 0,
                     "ajax": 0,
-                    "placeholder": ""
+                    "placeholder": "",
+                    "create_options": 0,
+                    "save_options": 0
                 },
                 {
                     "key": "field_6106049bc2a30",
@@ -76,7 +121,7 @@
                     "required": 0,
                     "conditional_logic": 0,
                     "wrapper": {
-                        "width": "",
+                        "width": "33",
                         "class": "",
                         "id": ""
                     },
@@ -92,32 +137,15 @@
                         "display-4": "Display 4"
                     },
                     "default_value": false,
-                    "allow_null": 1,
-                    "multiple": 0,
-                    "ui": 0,
                     "return_format": "value",
+                    "multiple": 0,
+                    "allow_null": 1,
+                    "allow_in_bindings": 1,
+                    "ui": 0,
                     "ajax": 0,
-                    "placeholder": ""
-                },
-                {
-                    "key": "field_61060452c2a2e",
-                    "label": "Heading",
-                    "name": "heading_text",
-                    "aria-label": "",
-                    "type": "text",
-                    "instructions": "",
-                    "required": 0,
-                    "conditional_logic": 0,
-                    "wrapper": {
-                        "width": "",
-                        "class": "",
-                        "id": ""
-                    },
-                    "default_value": "",
                     "placeholder": "",
-                    "prepend": "",
-                    "append": "",
-                    "maxlength": ""
+                    "create_options": 0,
+                    "save_options": 0
                 },
                 {
                     "key": "field_6106047cc2a2f",
@@ -125,11 +153,11 @@
                     "name": "heading_text_alignment",
                     "aria-label": "",
                     "type": "button_group",
-                    "instructions": "Easily realign text to components with text alignment classes. Small devices (phones) reset to left alignment.",
+                    "instructions": "Text alignment. Mobile defaults to left.",
                     "required": 0,
                     "conditional_logic": 0,
                     "wrapper": {
-                        "width": "",
+                        "width": "34",
                         "class": "",
                         "id": ""
                     },
@@ -142,6 +170,7 @@
                     "default_value": "",
                     "return_format": "value",
                     "allow_null": 0,
+                    "allow_in_bindings": 1,
                     "layout": "horizontal"
                 }
             ]
@@ -227,7 +256,9 @@
                             "allow_null": 0,
                             "ui": 0,
                             "ajax": 0,
-                            "placeholder": ""
+                            "placeholder": "",
+                            "create_options": 0,
+                            "save_options": 0
                         },
                         {
                             "key": "field_6106c0bb401f0",
@@ -379,7 +410,9 @@
                             "return_format": "value",
                             "ajax": 0,
                             "placeholder": "",
-                            "parent_repeater": "field_6106c105401f2"
+                            "parent_repeater": "field_6106c105401f2",
+                            "create_options": 0,
+                            "save_options": 0
                         },
                         {
                             "key": "field_612a87f1c9dfe",
@@ -638,7 +671,9 @@
                     "ui": 0,
                     "return_format": "value",
                     "ajax": 0,
-                    "placeholder": ""
+                    "placeholder": "",
+                    "create_options": 0,
+                    "save_options": 0
                 },
                 {
                     "key": "field_6106ae8caaeeb",
@@ -1021,7 +1056,7 @@
                         "id": ""
                     },
                     "choices": {
-                        "1": "Contact Us"
+                        "1": "Request a Consultation"
                     },
                     "default_value": false,
                     "allow_null": 0,
@@ -1029,7 +1064,9 @@
                     "ui": 0,
                     "return_format": "value",
                     "ajax": 0,
-                    "placeholder": ""
+                    "placeholder": "",
+                    "create_options": 0,
+                    "save_options": 0
                 }
             ]
         },
@@ -1104,7 +1141,9 @@
                     "ui": 1,
                     "ajax": 0,
                     "placeholder": "",
-                    "parent_repeater": "field_66cbb6f2d9e69"
+                    "parent_repeater": "field_66cbb6f2d9e69",
+                    "create_options": 0,
+                    "save_options": 0
                 },
                 {
                     "key": "field_66d3317ac158d",
@@ -1133,7 +1172,9 @@
                     "ui": 0,
                     "ajax": 0,
                     "placeholder": "",
-                    "parent_repeater": "field_66cbb6f2d9e69"
+                    "parent_repeater": "field_66cbb6f2d9e69",
+                    "create_options": 0,
+                    "save_options": 0
                 },
                 {
                     "key": "field_66cc67041c56b",
@@ -1238,7 +1279,9 @@
             "allow_null": 0,
             "ui": 0,
             "ajax": 0,
-            "placeholder": ""
+            "placeholder": "",
+            "create_options": 0,
+            "save_options": 0
         },
         {
             "key": "field_6106b00612eba",
@@ -1471,7 +1514,10 @@
                     },
                     "default_value": "",
                     "enable_opacity": 0,
-                    "return_format": "string"
+                    "return_format": "string",
+                    "custom_palette_source": "",
+                    "palette_colors": "",
+                    "show_color_wheel": true
                 },
                 {
                     "key": "field_6106bad0c1bdb",
@@ -1519,5 +1565,8 @@
     "active": false,
     "description": "",
     "show_in_rest": 0,
-    "modified": 1725123941
+    "display_title": "",
+    "enable_acf_abilities": 1,
+    "ai_description": "",
+    "modified": 1795405386
 }

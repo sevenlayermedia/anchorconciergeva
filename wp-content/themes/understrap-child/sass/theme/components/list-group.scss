@@ -140,3 +140,51 @@ ul.list-social {
 		}
 	}
 }
+
+// Industries we serve - flat, WordPress-friendly lists
+// Works with <ul class="list-unstyled industry-list"> in each existing column.
+.industry-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+
+	li {
+		position: relative;
+		list-style: none;
+		padding-left: 30px;
+		margin-bottom: 1.5rem;
+
+		&:before {
+			content: none;
+		}
+
+		&:last-child {
+			margin-bottom: 0;
+		}
+
+		i.fa-check {
+			position: absolute;
+			top: .35rem;
+			left: 0;
+			width: 18px;
+			margin: 0 !important;
+			color: $primary-color !important;
+			font-size: .875rem;
+			text-align: center;
+		}
+
+		strong {
+			display: block;
+			margin-bottom: .25rem;
+			color: $base-color;
+			font-weight: 700;
+			line-height: 1.4;
+		}
+
+		p {
+			margin: 0;
+			color: $base-color;
+			line-height: 1.5;
+		}
+	}
+}

@@ -5,20 +5,19 @@
  * @package   user-switching
  * @link      https://github.com/johnbillion/user-switching
  * @author    John Blackbourn
- * @copyright 2009-2025 John Blackbourn
+ * @copyright 2009-2026 John Blackbourn
  * @license   GPL v2 or later
  *
  * Plugin Name:       User Switching
- * Description:       Instant switching between user accounts in WordPress
- * Version:           1.11.1
+ * Description:       Instant switching between user accounts in WordPress and WooCommerce.
+ * Version:           1.13.1
  * Plugin URI:        https://wordpress.org/plugins/user-switching/
- * Plugin ID:         did:plc:ap4bi3w5w42oy7hfom57tehj
  * Author:            John Blackbourn
  * Author URI:        https://johnblackbourn.com
  * Text Domain:       user-switching
  * Domain Path:       /languages/
  * Network:           true
- * Requires at least: 6.1
+ * Requires at least: 6.4
  * Requires PHP:      7.4
  * License URI:       https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
  *
@@ -36,6 +35,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+define( 'USER_SWITCHING_VERSION', '1.13.1' );
 
 /**
  * Main singleton class for the User Switching plugin.
@@ -66,8 +67,11 @@ final class user_switching {
 		add_action( 'plugins_loaded', [ $this, 'action_plugins_loaded' ], 1 );
 		add_action( 'init', [ $this, 'action_init' ] );
 		add_action( 'all_admin_notices', [ $this, 'action_admin_notices' ], 1 );
+		// This reads the old user cookies so it needs to run before they're cleared:
+		add_action( 'wp_logout', [ $this, 'action_wp_logout' ], 9, 0 );
 		add_action( 'wp_logout', 'user_switching_clear_olduser_cookie', 10, 0 );
 		add_action( 'wp_login', 'user_switching_clear_olduser_cookie', 10, 0 );
+		add_action( 'clear_auth_cookie', [ $this, 'action_clear_auth_cookie' ] );
 
 		// Nice-to-haves:
 		add_filter( 'ms_user_row_actions', [ $this, 'filter_user_row_actions' ], 10, 2 );
@@ -76,9 +80,14 @@ final class user_switching {
 		add_action( 'wp_meta', [ $this, 'action_wp_meta' ] );
 		add_filter( 'plugin_row_meta', [ $this, 'filter_plugin_row_meta' ], 10, 2 );
 		add_action( 'wp_footer', [ $this, 'action_wp_footer' ] );
+		add_filter( 'wp_headers', [ $this, 'filter_wp_headers' ] );
 		add_action( 'personal_options', [ $this, 'action_personal_options' ] );
 		add_action( 'admin_bar_menu', [ $this, 'action_admin_bar_menu' ], 11 );
 		add_action( 'shutdown', [ $this, 'action_shutdown_for_wp_die' ], 1, 0 );
+
+		// Command Palette integration:
+		add_action( 'rest_api_init', [ $this, 'action_rest_api_init' ] );
+		add_action( 'admin_enqueue_scripts', [ $this, 'action_enqueue_command_palette_script' ] );
 
 		// BuddyPress integration:
 		add_action( 'bp_member_header_actions', [ $this, 'action_bp_button' ], 11 );
@@ -117,6 +126,60 @@ final class user_switching {
 	}
 
 	/**
+	 * Clears the stale logged-in cookie from the superglobal when auth cookies are being cleared.
+	 *
+	 * WordPress's `wp_clear_auth_cookie()` sends `Set-Cookie` headers to clear the browser cookies
+	 * but does not update `$_COOKIE`, so code running later in the same request still sees the stale
+	 * value. This causes `wp_get_session_token()` to return a dead session token, which in turn
+	 * causes `wp_create_nonce()` to generate a nonce that will fail verification on the next request.
+	 *
+	 * @link https://github.com/johnbillion/user-switching/issues/144
+	 */
+	public function action_clear_auth_cookie(): void {
+		unset( $_COOKIE[ LOGGED_IN_COOKIE ] );
+	}
+
+	/**
+	 * Destroys the sessions that the old user cookies refer to when the current user logs out.
+	 *
+	 * These are the sessions of the users who switched, which are kept alive so they can switch back. WordPress only
+	 * destroys the current session when a user logs out, so without this they would stay valid until they expire.
+	 */
+	public function action_wp_logout(): void {
+		if ( self::secure_auth_cookie() ) {
+			$scheme = 'secure_auth';
+		} else {
+			$scheme = 'auth';
+		}
+
+		foreach ( user_switching_get_auth_cookie() as $cookie ) {
+			self::destroy_cookie_session( $cookie, $scheme );
+		}
+
+		$olduser_cookie = user_switching_get_olduser_cookie();
+
+		if ( $olduser_cookie ) {
+			self::destroy_cookie_session( $olduser_cookie, 'logged_in' );
+		}
+	}
+
+	/**
+	 * Destroys the session that an authentication cookie refers to, if the cookie is valid.
+	 *
+	 * @param string $cookie The cookie value.
+	 * @param string $scheme The cookie scheme. Values include 'auth', 'secure_auth', or 'logged_in'.
+	 * @phpstan-param 'auth'|'secure_auth'|'logged_in' $scheme
+	 */
+	private static function destroy_cookie_session( string $cookie, string $scheme ): void {
+		$user_id = wp_validate_auth_cookie( $cookie, $scheme );
+		$parts = wp_parse_auth_cookie( $cookie, $scheme );
+
+		if ( $user_id && $parts ) {
+			WP_Session_Tokens::get_instance( $user_id )->destroy( $parts['token'] );
+		}
+	}
+
+	/**
 	 * Outputs the 'Switch To' link on the user editing screen if the current user has permission to switch to them.
 	 *
 	 * @param WP_User $user User object for this screen.
@@ -128,13 +191,19 @@ final class user_switching {
 			return;
 		}
 
+		$aria_label = sprintf(
+			/* translators: %s: The display name of the user to switch to */
+			__( 'Switch to %s', 'user-switching' ),
+			$user->display_name,
+		);
+
 		?>
 		<tr class="user-switching-wrap">
 			<th scope="row">
 				<?php echo esc_html_x( 'User Switching', 'User Switching title on user profile screen', 'user-switching' ); ?>
 			</th>
 			<td>
-				<a id="user_switching_switcher" class="button" href="<?php echo esc_url( $link ); ?>">
+				<a id="user_switching_switcher" class="button" href="<?php echo esc_url( $link ); ?>" aria-label="<?php echo esc_attr( $aria_label ); ?>">
 					<?php esc_html_e( 'Switch&nbsp;To', 'user-switching' ); ?>
 				</a>
 			</td>
@@ -473,9 +542,8 @@ final class user_switching {
 		$old_user = self::get_old_user();
 
 		if ( $old_user instanceof WP_User ) {
-			$locale = get_user_locale( $old_user );
-			$switched_locale = switch_to_locale( $locale );
-			$lang_attr = str_replace( '_', '-', $locale );
+			$switched_locale = switch_to_user_locale( $old_user->ID );
+			$lang_attr = str_replace( '_', '-', get_user_locale( $old_user ) );
 
 			?>
 			<div id="user_switching" class="updated notice notice-success is-dismissible">
@@ -488,9 +556,10 @@ final class user_switching {
 				} else {
 					echo '<p>';
 				}
-				?>
-				<span class="dashicons dashicons-admin-users" style="color:#56c234" aria-hidden="true"></span>
-				<?php
+
+				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo self::get_users_icon() . ' ';
+
 				$message = '';
 				$just_switched = isset( $_GET['user_switched'] );
 				if ( $just_switched ) {
@@ -501,7 +570,7 @@ final class user_switching {
 				], self::switch_back_url( $old_user ) );
 
 				$message .= sprintf(
-					' <a href="%s">%s</a>.',
+					' <a href="%s">%s</a>',
 					esc_url( $switch_back_url ),
 					esc_html( self::switch_back_message( $old_user ) )
 				);
@@ -664,7 +733,11 @@ final class user_switching {
 	 * Adds a 'Switch back to {user}' link to access denied messages within the admin area.
 	 */
 	public function action_shutdown_for_wp_die(): void {
-		if ( ! did_action( 'admin_page_access_denied' ) && ! ( function_exists( 'did_filter' ) && did_filter( 'wp_die_handler' ) ) ) {
+		if ( ! did_action( 'admin_page_access_denied' ) && ! did_filter( 'wp_die_handler' ) ) {
+			return;
+		}
+
+		if ( ! defined( 'USER_SWITCHING_OLDUSER_COOKIE' ) ) {
 			return;
 		}
 
@@ -685,16 +758,16 @@ final class user_switching {
 			esc_html( self::switch_back_message( $old_user ) )
 		);
 
-		?>
-		<script>
 		// Move the switch back link so it's within the wp_die message container.
-		document.addEventListener( 'DOMContentLoaded', function() {
-			document.querySelector( '.wp-die-message' ).appendChild(
-				document.getElementById( 'user_switching_wp_die' )
-			);
-		} );
-		</script>
-		<?php
+		wp_print_inline_script_tag(
+			<<<'JS'
+			document.addEventListener( 'DOMContentLoaded', function() {
+				document.querySelector( '.wp-die-message' ).appendChild(
+					document.getElementById( 'user_switching_wp_die' )
+				);
+			} );
+			JS
+		);
 	}
 
 	/**
@@ -751,6 +824,31 @@ final class user_switching {
 	}
 
 	/**
+	 * Prevents caching of front-end pages for a user who has switched off.
+	 *
+	 * These pages contain the 'Switch back to {user}' link but the visitor has no logged-in cookie,
+	 * so a page cache would otherwise treat them as an anonymous request.
+	 *
+	 * @param array<string, string|false> $headers Associative array of headers to be sent.
+	 * @return array<string, string|false> Associative array of headers to be sent.
+	 */
+	public function filter_wp_headers( array $headers ): array {
+		if ( is_user_logged_in() ) {
+			return $headers;
+		}
+
+		if ( ! ( self::get_old_user() instanceof WP_User ) ) {
+			return $headers;
+		}
+
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+
+		return array_merge( $headers, wp_get_nocache_headers() );
+	}
+
+	/**
 	 * Adds a 'Switch back to {user}' link to the WordPress footer if the admin toolbar isn't showing.
 	 */
 	public function action_wp_footer(): void {
@@ -783,7 +881,7 @@ final class user_switching {
 			'<p id="user_switching_switch_on" style="%s"><a href="%s" style="%s">%s</a></p>',
 			'position: fixed; bottom: 40px; padding: 0; margin: 0; left: 10px; font-size: 13px; z-index:99999;',
 			esc_url( $url ),
-			'padding: 8px 10px; background: #fff; color: #3858e9;',
+			'padding: 9px 12px; background: #3858e9; color: #fff; text-decoration: none; border-radius: 2px;',
 			esc_html( self::switch_back_message( $old_user ) )
 		);
 	}
@@ -814,9 +912,10 @@ final class user_switching {
 		}
 
 		$message .= '<p class="message" id="user_switching_switch_on">';
-		$message .= '<span class="dashicons dashicons-admin-users" style="color:#56c234" aria-hidden="true"></span> ';
+		$message .= self::get_users_icon() . ' ';
+		// The interim login screen opens every link in a new tab, so the link navigates the current window instead.
 		$message .= sprintf(
-			'<a href="%1$s" onclick="window.location.href=\'%1$s\';return false;">%2$s</a>',
+			'<a href="%1$s" onclick="window.location.href=this.href;return false;">%2$s</a>',
 			esc_url( $url ),
 			esc_html( self::switch_back_message( $old_user ) )
 		);
@@ -840,8 +939,10 @@ final class user_switching {
 		}
 
 		$actions['switch_to_user'] = sprintf(
-			'<a href="%s">%s</a>',
+			'<a href="%s" aria-label="%s">%s</a>',
 			esc_url( $link ),
+			/* translators: %s: The display name of the user to switch to */
+			esc_attr( sprintf( __( 'Switch to %s', 'user-switching' ), $user->display_name ) ),
 			esc_html__( 'Switch&nbsp;To', 'user-switching' )
 		);
 
@@ -1044,7 +1145,7 @@ final class user_switching {
 	 * @return string The message.
 	 */
 	public static function switch_back_message( WP_User $user ): string {
-		$switched_locale = switch_to_locale( get_user_locale( $user ) );
+		$switched_locale = switch_to_user_locale( $user->ID );
 
 		$message = sprintf(
 			/* Translators: 1: user display name; 2: username; */
@@ -1128,6 +1229,128 @@ final class user_switching {
 	}
 
 	/**
+	 * Returns the SVG markup for the users icon from the WordPress icon library, if available.
+	 *
+	 * @param int $size Width and height of the icon in pixels.
+	 * @return string SVG markup, or an empty string on versions of WordPress prior to 7.2.
+	 */
+	public static function get_users_svg_icon( int $size ): string {
+		if ( ! function_exists( 'wp_get_icon' ) ) {
+			return '';
+		}
+
+		return wp_get_icon( 'core-admin/people', [
+			'size' => $size,
+		] );
+	}
+
+	/**
+	 * Returns the markup for the users icon shown in notices, falling back to the Dashicon.
+	 *
+	 * @return string Icon markup.
+	 */
+	public static function get_users_icon(): string {
+		$svg = self::get_users_svg_icon( 20 );
+
+		if ( '' === $svg ) {
+			return '<span class="dashicons dashicons-admin-users" style="color:#56c234" aria-hidden="true"></span>';
+		}
+
+		return '<span style="display:inline-flex;vertical-align:top;color:#56c234" aria-hidden="true">' . $svg . '</span>';
+	}
+
+	/**
+	 * Registers a REST API field on the users endpoint containing the "Switch to" URL.
+	 */
+	public function action_rest_api_init(): void {
+		register_rest_field( 'user', 'user_switching_url', [
+			'get_callback' => function ( array $user ): ?string {
+				if ( ! current_user_can( 'switch_to_user', $user['id'] ) ) {
+					return null;
+				}
+
+				$target = get_userdata( $user['id'] );
+
+				if ( ! $target ) {
+					return null;
+				}
+
+				return wp_specialchars_decode( self::switch_to_url( $target ) );
+			},
+			'schema' => [
+				'type' => [
+					'string',
+					'null',
+				],
+				'description' => __( 'The URL to switch to this user.', 'user-switching' ),
+				'readonly' => true,
+			],
+		] );
+	}
+
+	/**
+	 * Enqueues the command palette integration script.
+	 */
+	public function action_enqueue_command_palette_script(): void {
+		if ( ! wp_script_is( 'wp-commands', 'enqueued' ) ) {
+			return;
+		}
+
+		$old_user = self::get_old_user();
+		$can_switch_off = current_user_can( 'switch_off' );
+
+		if ( ! $can_switch_off && ! $old_user ) {
+			return;
+		}
+
+		$settings = [
+			'canSwitchUsers' => $can_switch_off,
+			'switchToLabel' => str_replace( '&nbsp;', ' ', __( 'Switch&nbsp;To', 'user-switching' ) ),
+			'switchIcon' => self::get_users_svg_icon( 24 ),
+		];
+
+		if ( $old_user instanceof WP_User ) {
+			$switch_back_url = add_query_arg( [
+				'redirect_to' => rawurlencode( self::current_url() ),
+			], self::switch_back_url( $old_user ) );
+
+			$settings['switchBackUrl'] = wp_specialchars_decode( $switch_back_url );
+			$settings['switchBackLabel'] = self::switch_back_message( $old_user );
+			$settings['switchBackAvatar'] = get_avatar_url( $old_user->ID, [ 'size' => 48 ] );
+		}
+
+		if ( $can_switch_off ) {
+			$switch_off_url = self::switch_off_url();
+			$redirect_to = is_admin() ? self::get_admin_redirect_to() : [
+				'redirect_to' => rawurlencode( self::current_url() ),
+			];
+
+			if ( is_array( $redirect_to ) ) {
+				$switch_off_url = add_query_arg( $redirect_to, $switch_off_url );
+			}
+
+			$settings['switchOffUrl'] = wp_specialchars_decode( $switch_off_url );
+			$settings['switchOffLabel'] = __( 'Switch Off', 'user-switching' );
+		}
+
+		wp_enqueue_script(
+			'user-switching',
+			plugins_url( 'js/command-palette.js', __FILE__ ),
+			[ 'wp-commands', 'wp-components', 'wp-compose', 'wp-core-data', 'wp-data', 'wp-element', 'wp-i18n' ],
+			USER_SWITCHING_VERSION,
+			true
+		);
+
+		wp_set_script_translations( 'user-switching', 'user-switching' );
+
+		wp_localize_script(
+			'user-switching',
+			'userSwitchingCommands',
+			$settings
+		);
+	}
+
+	/**
 	 * Adds a 'Switch back to {user}' link to the WooCommerce login screen.
 	 */
 	public function action_woocommerce_login_form_start(): void {
@@ -1207,7 +1430,8 @@ final class user_switching {
 
 		$wc = WC();
 
-		if ( ! property_exists( $wc, 'session' ) ) {
+		// Other plugins sometimes define their own `WC()` function which might not return an object.
+		if ( ! is_object( $wc ) || ! isset( $wc->session ) || ! is_object( $wc->session ) ) {
 			return;
 		}
 
@@ -1273,8 +1497,8 @@ final class user_switching {
 	 *
 	 *  - Add the 'do_not_allow' capability to the list of required capabilities when a Super Admin is trying to switch
 	 *    to themselves.
-	 *
-	 * It affects nothing else as Super Admins can do everything by default.
+	 *  - Add the 'do_not_allow' capability to the list of required capabilities when a user who is not a Super Admin
+	 *    is trying to switch to a Super Admin on the current network.
 	 *
 	 * @param array<int,string> $required_caps Array of required primitive capabilities for the requested capability.
 	 * @param string            $cap           Capability or meta capability being checked.
@@ -1289,6 +1513,8 @@ final class user_switching {
 	public function filter_map_meta_cap( array $required_caps, $cap, $user_id, array $args ): array {
 		if ( 'switch_to_user' === $cap ) {
 			if ( empty( $args[0] ) || $args[0] === $user_id ) {
+				$required_caps[] = 'do_not_allow';
+			} elseif ( is_multisite() && is_numeric( $args[0] ) && is_super_admin( (int) $args[0] ) && ! is_super_admin( $user_id ) ) {
 				$required_caps[] = 'do_not_allow';
 			}
 		}
@@ -1325,8 +1551,9 @@ if ( ! function_exists( 'user_switching_set_olduser_cookie' ) ) {
 	 * @param int    $old_user_id The ID of the originating user, usually the current logged in user.
 	 * @param bool   $pop         Optional. Pop the latest user off the auth cookie, instead of appending the new one. Default false.
 	 * @param string $token       Optional. The old user's session token to store for later reuse. Default empty string.
+	 * @param bool   $remember    Optional. Whether to set persistent cookies instead of browser session cookies. Default true.
 	 */
-	function user_switching_set_olduser_cookie( $old_user_id, bool $pop = false, string $token = '' ): void {
+	function user_switching_set_olduser_cookie( $old_user_id, bool $pop = false, string $token = '', bool $remember = true ): void {
 		$secure_auth_cookie = user_switching::secure_auth_cookie();
 		$secure_olduser_cookie = user_switching::secure_olduser_cookie();
 		$expiration = time() + 172800; // 48 hours
@@ -1392,8 +1619,10 @@ if ( ! function_exists( 'user_switching_set_olduser_cookie' ) ) {
 			return;
 		}
 
-		setcookie( $auth_cookie_name, $auth_cookie, $expiration, SITECOOKIEPATH, COOKIE_DOMAIN, $secure_auth_cookie, true );
-		setcookie( USER_SWITCHING_OLDUSER_COOKIE, $olduser_cookie, $expiration, COOKIEPATH, COOKIE_DOMAIN, $secure_olduser_cookie, true );
+		$cookie_expiration = $remember ? $expiration : 0;
+
+		setcookie( $auth_cookie_name, $auth_cookie, $cookie_expiration, SITECOOKIEPATH, COOKIE_DOMAIN, $secure_auth_cookie, true );
+		setcookie( USER_SWITCHING_OLDUSER_COOKIE, $olduser_cookie, $cookie_expiration, COOKIEPATH, COOKIE_DOMAIN, $secure_olduser_cookie, true );
 	}
 }
 
@@ -1410,7 +1639,7 @@ if ( ! function_exists( 'user_switching_clear_olduser_cookie' ) ) {
 		}
 		if ( $clear_all || empty( $auth_cookie ) ) {
 			/**
-			 * Fires just before the user switching cookies are cleared.
+			 * Fires just before the User Switching cookies are cleared.
 			 *
 			 * @since 1.4.0
 			 */
@@ -1439,7 +1668,7 @@ if ( ! function_exists( 'user_switching_clear_olduser_cookie' ) ) {
 				$parts = wp_parse_auth_cookie( $old_cookie, $scheme );
 
 				if ( false !== $parts ) {
-					user_switching_set_olduser_cookie( $old_user_id, true, $parts['token'] );
+					user_switching_set_olduser_cookie( $old_user_id, true, $parts['token'], user_switching::remember() );
 				}
 			}
 		}
@@ -1510,7 +1739,7 @@ if ( ! function_exists( 'switch_to_user' ) ) {
 		if ( $set_old_user && $old_user_id ) {
 			// Switching to another user
 			$new_token = '';
-			user_switching_set_olduser_cookie( $old_user_id, false, $old_token );
+			user_switching_set_olduser_cookie( $old_user_id, false, $old_token, $remember );
 		} else {
 			// Switching back, either after being switched off or after being switched to another user
 			$new_token = $cookie_parts['token'] ?? '';
@@ -1594,7 +1823,7 @@ if ( ! function_exists( 'switch_off_user' ) ) {
 
 		$old_token = wp_get_session_token();
 
-		user_switching_set_olduser_cookie( $old_user_id, false, $old_token );
+		user_switching_set_olduser_cookie( $old_user_id, false, $old_token, user_switching::remember() );
 		wp_clear_auth_cookie();
 		wp_set_current_user( 0 );
 

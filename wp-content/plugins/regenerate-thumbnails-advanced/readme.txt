@@ -3,9 +3,9 @@ Contributors: ShortPixel
 Donate link: https://www.paypal.me/resizeImage
 Tags: regenerate, regenerate thumbnails wordpress, regenerate thumbnails, regenerate thumbnails woocommerce, wordpress regenerate thumbnails, wordpress thumbnails, force regenerate thumbnails
 Requires at least: 4.0
-Tested up to: 6.5
+Tested up to: 7.2
 Requires PHP: 5.6
-Stable tag: 2.5.0
+Stable tag: 2.5.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -105,6 +105,13 @@ The script stops but it will resume after you open the settings page of the plug
 
 == Changelog ==
 
+= 2.5.1 =
+
+Release date: December 10, 2026
+* Fix: Images with an empty file path in the database are now reported as missing instead of causing a crash during regeneration;
+* Fix: The icons on the Pause, Resume and Stop buttons are now aligned with the text on WordPress 7.2;
+* Fix: A deprecation warning was displayed on PHP 8.5.
+
 = 2.5.0 =
 
 Release date: February 12, 2024
@@ -119,7 +126,7 @@ Release date: February 12, 2024
 * Fix: Regenerating thumbnails for WebP files now works properly;
 * Fix: SHIFT+select works correctly in the plugin settings;
 * Fix: All plugin strings can now be translated;
-* Fix: Files that are not processed by the plugin (e.g. SVG, PDF, etc.) are skipped instead of displaying errors.
+* Fix: Files that are not processed by the plugin (e.g. SVG, PDF, etc.) are skipped instead of displayng errors.
 
 = 2.4.1 =
 

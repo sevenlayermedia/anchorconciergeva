@@ -50,6 +50,16 @@ $this->loadView('custom/part-othermedia-top');
     </div>
 </div> <!-- end of AddCustomFolder -->
 
+<div class='extra-heading top'>
+  <span>&nbsp;</span>
+  <span>
+    <select name='bulk-actions'>
+      <option value=''><?php esc_html_e('Bulk Actions', 'shortpixel-image-optimiser'); ?></option>
+      <?php $this->printBulkActions(); ?>
+    </select> <button class='button' type='button' name='doBulkAction'><?php esc_html_e('Apply', 'shortpixel-image-optimiser'); ?></button>
+  </span>
+</div>
+
 
 <div class='list-overview'>
 	<div class='heading'>
@@ -68,7 +78,7 @@ $this->loadView('custom/part-othermedia-top');
 			<div class='no-items'> <p>
 				<?php
 				if ($this->search === false):
-					printf(esc_html__('No folders available. ','shortpixel-image-optimiser'), '<a href="upload.php?page=wp-short-pixel-custom&part=folders">', '</a>');
+					esc_html_e('No folders yet. Use "Add a custom folder" above to add one.','shortpixel-image-optimiser');
 				 else:
 					 echo esc_html__('Your search query didn\'t result in any images. ', 'shortpixel-image-optimiser');
 				endif; ?>
@@ -88,3 +98,6 @@ $this->loadView('custom/part-othermedia-top');
 	<?php // view -> customerFolders
 
   $this->loadView('custom/part-othermedia-bottom');
+?>
+
+</div> <!-- wrap from othermedia-top -->

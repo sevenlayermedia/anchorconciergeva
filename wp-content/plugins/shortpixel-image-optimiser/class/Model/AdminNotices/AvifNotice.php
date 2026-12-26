@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 namespace ShortPixel\Model\AdminNotices;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -8,16 +9,32 @@ if ( ! defined( 'ABSPATH' ) ) {
 use \ShortPixel\Controller\CacheController as CacheController;
 use ShortPixel\ShortPixelLogger\ShortPixelLogger as Log;
 
-
+/**
+ * Admin notice shown when the server is not configured to serve AVIF files correctly.
+ *
+ * @package ShortPixel\Model\AdminNotices
+ */
 class AvifNotice extends \ShortPixel\Model\AdminNoticeModel
 {
+	/** @var string Unique notice key. */
 	protected $key = 'MSG_AVIF_ERROR';
+
+	/** @var string Severity level for this notice. */
 	protected $errorLevel = 'error';
 
+	/** @var string|null Human-readable summary of the AVIF error. */
 	protected $error_message;
+
+	/** @var string|null Detailed explanation of the AVIF error. */
 	protected $error_detail;
 
 
+	/**
+	 * Checks whether this notice should be automatically triggered.
+	 * Currently disabled; use check() directly to test AVIF support.
+	 *
+	 * @return bool Always false.
+	 */
 	protected function checkTrigger()
 	{
 		// No Automatic Trigger.
@@ -26,6 +43,13 @@ class AvifNotice extends \ShortPixel\Model\AdminNoticeModel
 		return false;
 	}
 
+	/**
+	 * Performs an HTTP request to the test AVIF file and verifies the server returns
+	 * the correct Content-Type header. Shows or resets the notice based on the result.
+	 * Result is cached for one month on success to avoid repeated checks.
+	 *
+	 * @return void
+	 */
 	public function check()
 	{
 		$cache = new CacheController();
@@ -63,11 +87,11 @@ class AvifNotice extends \ShortPixel\Model\AdminNoticeModel
  					 // http not ok, redirect etc. Shouldn't happen.
 					 if (is_null($response) || strpos($response, '200') === false)
 					 {
-						 $this->error_detail = sprintf(__('AVIF check could not be completed because the plugin could not retrieve %s %s %s. %s Please check the security/firewall settings and try again', 'shortpixel-image-optimiser'), '<a href="' . $url . '">', $url, '</a>', '<br>');
+						 $this->error_detail = sprintf(__('AVIF check could not be completed because the plugin could not retrieve %s %s %s. %s Please check the security/firewall settings and try again', 'shortpixel-image-optimiser'), '<a href="' . esc_url($url) . '">', $url, '</a>', '<br>');
 					 }
 					 elseif(is_null($contentType) || strpos($contentType, 'avif') === false)
 					 {
-						 $this->error_detail = sprintf(__('The required Content-type header for AVIF files was not found. Please check this with your hosting and/or CDN provider. For more details on how to fix this issue, %s see this article %s', 'shortpixel_image_optimiser'), '<a href="https://shortpixel.com/blog/avif-mime-type-delivery-apache-nginx/" target="_blank"> ', '</a>');
+						 $this->error_detail = sprintf(__('The required Content-type header for AVIF files was not found. Please check this with your hosting and/or CDN provider. For more details on how to fix this issue, %s see this article %s', 'shortpixel-image-optimiser'), '<a href="https://shortpixel.com/blog/avif-mime-type-delivery-apache-nginx/?utm_source=plugin&utm_medium=spio&utm_campaign=plugin_notices" target="_blank"> ', '</a>');
 					 }
 					 else
 					 {
@@ -96,6 +120,12 @@ class AvifNotice extends \ShortPixel\Model\AdminNoticeModel
 
 	}
 
+	/**
+	 * Builds the HTML message describing the AVIF server configuration error,
+	 * including the raw response headers and a dismiss/retry button.
+	 *
+	 * @return string HTML message string.
+	 */
 	protected function getMessage()
 	{
 			$headers = $this->getData('headers');

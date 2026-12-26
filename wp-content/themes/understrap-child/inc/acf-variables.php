@@ -140,10 +140,11 @@ $col_6_settings = get_sub_field('col_6_settings_col_settings');
     // header
     $heading_group = get_sub_field('heading');
     if ($heading_group) {
-        $heading_tag = $heading_group['heading_tag'];
-        $heading_display = $heading_group['heading_display'];
-        $heading_text = $heading_group['heading_text'];
-        $heading_text_alignment = $heading_group['heading_text_alignment'];
+        $heading_tag = $heading_group['heading_tag'] ?? '';
+        $heading_display = $heading_group['heading_display'] ?? '';
+        $heading_eyebrow = $heading_group['heading_eyebrow'] ?? '';
+        $heading_text = $heading_group['heading_text'] ?? '';
+        $heading_text_alignment = $heading_group['heading_text_alignment'] ?? '';
     }
     // slider
     $image_slide = get_sub_field('image');

@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 namespace ShortPixel\Model\Converter;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -6,27 +7,49 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use ShortPixel\ShortPixelLogger\ShortPixelLogger as Log;
-use ShortPixel\Model\Queue\QueueItem as QueueItem; 
+use ShortPixel\Model\Queue\QueueItem as QueueItem;
 use ShortPixel\Helper\UtilHelper as UtilHelper;
 
+/**
+ * Converter for BMP images using the WordPress-native image pipeline.
+ *
+ * Handles conversion of BMP files by leveraging existing media library
+ * infrastructure, creating a backup before processing and updating
+ * WordPress metadata on completion.
+ *
+ * @package ShortPixel\Model\Converter
+ */
 class BMPConverter extends MediaLibraryConverter
 {
 
+	/** @var array File extensions this converter handles. */
   const CONVERTABLE_EXTENSIONS = array( 'bmp');
 
 
+	/**
+	 * Determines whether the current image can be converted by this converter.
+	 *
+	 * @return bool True for BMP images, false for all others.
+	 */
   public function isConvertable()
   {
     $extension = $this->imageModel->getExtension();
 
     // If extension is in list of allowed Api Converts.
-    if (in_array($extension, static::CONVERTABLE_EXTENSIONS) && $extension !== 'png')
+    if (in_array($extension, static::CONVERTABLE_EXTENSIONS))
     {
        return true;
     }
     return false;
   }
 
+	/**
+	 * Prepares the queue item for BMP conversion by triggering a conversion backup.
+	 *
+	 * @param QueueItem $item The queue item to prepare.
+	 * @param array     $args Additional arguments; 'debug_active' skips the backup step.
+	 * @return QueueItem The (unmodified) queue item.
+	 */
   public function filterQueue(QueueItem $item, $args = array())
   {
     // Create backup and such.
@@ -34,13 +57,20 @@ class BMPConverter extends MediaLibraryConverter
         'backup_thumbnails' => false, // no need for this. either they should be optimized, or generated after the run
     );
 
-    if (false === $args['debug_active'])
-    {
         $this->imageModel->conversionPrepare($conversion_args);
-    }
+
     return $item;
   }
 
+	/**
+	 * Handles the optimized file returned by the optimizer after a BMP conversion.
+	 *
+	 * Copies the returned file to the replacement path, updates WordPress metadata,
+	 * runs the URL replacer, and marks the conversion as successful.
+	 *
+	 * @param array $optimizeData Data returned by the optimizer, containing 'files' and 'data' keys.
+	 * @return array The original $optimizeData array (pass-through).
+	 */
   public function handleConvertedFilter($optimizeData)
   {
     $this->setupReplacer();
@@ -105,16 +135,33 @@ class BMPConverter extends MediaLibraryConverter
   } // handleConverterFilter
 
 
+	/**
+	 * Returns a fixed checksum indicating whether a conversion has been attempted.
+	 *
+	 * @return int Always 1.
+	 */
   public function getCheckSum()
   {
      return 1; // done or not.
   }
 
+	/**
+	 * Conversion entry point. Not implemented for BMP; conversion happens via the API pipeline.
+	 *
+	 * @param array $args Unused arguments.
+	 * @return void
+	 */
   public function convert($args = [])
   {
-
+     return false; 
   }
 
+	/**
+	 * Restores the image to its original BMP format by updating WordPress metadata
+	 * to point back to the .bmp file and running the URL replacer.
+	 *
+	 * @return bool Result of the URL-replacer run.
+	 */
   public function restore()
   {
     $params = array(
@@ -143,6 +190,6 @@ class BMPConverter extends MediaLibraryConverter
 
     $fs->flushImageCache();
 
-
+    return $result;
   }
 }

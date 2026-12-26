@@ -29,35 +29,40 @@ class ADBC_Scan_Counter {
 	/**
 	 * Refresh the categorization count.
 	 *
+	 * @param array $belongs_to The ownership details for the item or group.
+	 * @param int   $amount The number of items to add.
 	 * @return void
 	 */
-	public function refresh_categorization_count( $belongs_to ) {
+	public function refresh_categorization_count( $belongs_to, $amount = 1 ) {
 
 		$type = $belongs_to['type'];
 
 		if ( ! isset( $this->categorization_count[ $type ] ) )
 			return;
 
-		$this->categorization_count['all']++;
-		$this->categorization_count[ $type ]++;
+		$this->categorization_count['all'] += $amount;
+		$this->categorization_count[ $type ] += $amount;
 
 		if ( $type === 'p' ) {
 
-			$this->refresh_addon_count( $this->plugins_count, $belongs_to );
+			$this->refresh_addon_count( $this->plugins_count, $belongs_to, $amount );
 
 		} else if ( $type === 't' ) {
 
-			$this->refresh_addon_count( $this->themes_count, $belongs_to );
+			$this->refresh_addon_count( $this->themes_count, $belongs_to, $amount );
 
 		}
 	}
 
 	/**
-	 * Refresh the categorization count for plugins/themes.
-	 * 
+	 * Refresh the categorization count for a plugin or theme.
+	 *
+	 * @param array $count_array The plugin or theme counts to update.
+	 * @param array $belongs_to The ownership details for the item or group.
+	 * @param int   $amount The number of items to add.
 	 * @return void
 	 */
-	private function refresh_addon_count( &$count_array, $belongs_to ) {
+	private function refresh_addon_count( &$count_array, $belongs_to, $amount ) {
 
 		$slug = $belongs_to['slug'];
 
@@ -65,7 +70,7 @@ class ADBC_Scan_Counter {
 			$count_array[ $slug ] = [ 'name' => $belongs_to['name'], 'count' => 0 ];
 		}
 
-		$count_array[ $slug ]['count']++;
+		$count_array[ $slug ]['count'] += $amount;
 	}
 
 	/**

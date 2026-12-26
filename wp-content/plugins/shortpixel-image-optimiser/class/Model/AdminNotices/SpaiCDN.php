@@ -1,16 +1,32 @@
 <?php
+declare(strict_types=1);
 namespace ShortPixel\Model\AdminNotices;
 
 if ( ! defined( 'ABSPATH' ) ) {
  exit; // Exit if accessed directly.
 }
 
+/**
+ * Admin notice warning that ShortPixel Adaptive Images and CDN delivery
+ * should not be active at the same time.
+ *
+ * @package ShortPixel\Model\AdminNotices
+ */
 class SpaiCDN extends \ShortPixel\Model\AdminNoticeModel
 {
 
+	/** @var string Unique notice key. */
 	protected $key = 'MSG_SPAICDN';
+
+	/** @var string Severity level for this notice. */
   protected $errorLevel = 'error';
 
+	/**
+	 * Checks whether the notice should be triggered.
+	 * Returns true when both the SPAI plugin is active and CDN delivery is enabled.
+	 *
+	 * @return bool True to show the notice, false to suppress it.
+	 */
 	protected function checkTrigger()
 	{
 		  if (\wpSPIO()->env()->plugin_active('spai') && \wpSPIO()->settings()->useCDN == true)
@@ -20,6 +36,12 @@ class SpaiCDN extends \ShortPixel\Model\AdminNoticeModel
       return false;
 	}
 
+	/**
+	 * Checks whether the notice should be reset.
+	 * Returns true once either SPAI is deactivated or CDN delivery is disabled.
+	 *
+	 * @return bool True to reset the notice, false to keep it.
+	 */
   protected function checkReset()
   {
     if (\wpSPIO()->env()->plugin_active('spai') && \wpSPIO()->settings()->useCDN == true)
@@ -31,6 +53,12 @@ class SpaiCDN extends \ShortPixel\Model\AdminNoticeModel
   }
 
 // @todo This message is not properly stringF'ed.
+	/**
+	 * Builds the HTML message explaining the SPAI/CDN conflict and providing
+	 * a one-click button to deactivate ShortPixel Adaptive Images.
+	 *
+	 * @return string HTML message string.
+	 */
 	protected function getMessage()
 	{
 		$settings = \wpSPIO()->settings();
@@ -50,7 +78,7 @@ class SpaiCDN extends \ShortPixel\Model\AdminNoticeModel
     $path = 'shortpixel-adaptive-images/short-pixel-ai.php';
     $link = wp_nonce_url( admin_url( 'admin-post.php?action=shortpixel_deactivate_conflict_plugin&plugin=' . urlencode( $path ) ), 'sp_deactivate_plugin_nonce' );
 
-    $message .= sprintf('<p><a class="button button-primary" href="%s">%s</a></p>', $link, __('Deactivate ShortPixel Adaptive Images'));
+    $message .= sprintf('<p><a class="button button-primary" href="%s">%s</a></p>', esc_url($link), __('Deactivate ShortPixel Adaptive Images', 'shortpixel-image-optimiser'));
 
 		return $message;
 

@@ -52,6 +52,7 @@ class GF_Field_RECAPTCHA extends GF_Field {
 	 * The field markup.
 	 *
 	 * @since 1.0
+	 * @since 2.2.0 Updated not to output the input when a checkbox key is used.
 	 *
 	 * @param array      $form  The form array.
 	 * @param string     $value The field value.
@@ -61,10 +62,21 @@ class GF_Field_RECAPTCHA extends GF_Field {
 	 */
 	public function get_field_input( $form, $value = '', $entry = null ) {
 		if ( gf_recaptcha()->get_connection_type() === 'enterprise' ) {
-			$site_key_attr = '';
 			if ( ! gf_recaptcha()->enterprise_keys_configured() ) {
 				gf_recaptcha()->log_error( __METHOD__ . '(): Enterprise project and/or key not saved in the reCAPTCHA Settings.' );
+
+				return '';
 			}
+
+			$key_type     = gf_recaptcha()->get_plugin_settings_instance()->get_recaptcha_key( 'site_key_type_v3_enterprise' );
+			$is_score_key = empty( $key_type ) || $key_type === 'SCORE';
+			if ( ! $is_score_key ) {
+				gf_recaptcha()->log_debug( __METHOD__ . '(): reCAPTCHA v3 Enterprise is not configured to use a score type key.' );
+
+				return '';
+			}
+
+			$site_key_attr = '';
 		} else {
 			$plugin_settings = gf_recaptcha()->get_plugin_settings_instance();
 			$site_key_attr   = sprintf( "data-sitekey='%s'", esc_attr( $plugin_settings->get_recaptcha_key( 'site_key_v3' ) ) );
@@ -123,13 +135,14 @@ class GF_Field_RECAPTCHA extends GF_Field {
 			return false;
 		}
 
-		return gf_recaptcha()->get_token_verifier()->verify_submission( $data );
+		return gf_recaptcha()->get_token_verifier()->verify_submission( $data , $this->formId );
 	}
 
 	/**
 	 * Set is_valid to false on the validation data.
 	 *
 	 * @since 1.0
+	 * @since 2.2.3 Updated to set the form level error message for GF 3.0.3 and newer.
 	 *
 	 * @param array $validation_data The validation data.
 	 *
@@ -137,6 +150,9 @@ class GF_Field_RECAPTCHA extends GF_Field {
 	 */
 	private function invalidate( $validation_data ) {
 		$validation_data['is_valid'] = false;
+
+		\GFFormDisplay::$submission[ $this->formId ]                     ??= array();
+		\GFFormDisplay::$submission[ $this->formId ]['form_level_error'] = __( 'The reCAPTCHA response was missing or invalid.', 'gravityformsrecaptcha' );
 
 		return $validation_data;
 	}
@@ -154,7 +170,9 @@ class GF_Field_RECAPTCHA extends GF_Field {
 			$this->formId = absint( $form_id );
 		}
 
-		return 'input_' . md5( 'recaptchav3' . gf_recaptcha()->get_version() . $this->formId );
+		$secret = wp_salt( 'gform_recaptcha_v3_input' );
+
+		return 'input_' . md5( 'recaptchav3' . gf_recaptcha()->get_version() . $this->formId . $secret );
 	}
 
 }
